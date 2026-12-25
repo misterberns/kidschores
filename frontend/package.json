@@ -15,7 +15,7 @@
     "@sentry/react": "^10.78.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@tanstack/react-query": "^5.107.1",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "framer-motion": "^12.43.0",
     "lucide-react": "^1.71.0",
     "react": "^19.3.1",
