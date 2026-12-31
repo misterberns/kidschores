@@ -136,7 +136,7 @@ test.describe('Admin Page', () => {
 
       await adminPage.selectTab('chores');
       // Verify the chore card contains 35 points
-      await expect(authenticatedPage.locator(`text=${choreName}`).locator('..').locator('..').getByText('35')).toBeVisible();
+      await expect(authenticatedPage.locator(`text=${choreName}`).locator('..').locator('..').getByText('35 points')).toBeVisible();
     });
 
     test('should delete a chore', async ({ authenticatedPage }) => {
