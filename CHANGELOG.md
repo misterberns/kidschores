@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-12-31
+
+### Changed
+- Updated the libraries that handle sign-in tokens, uploads, email and error
+  reports. Nothing looks or works differently.
+
+### Security
+- Updated axios, which the app uses for its web requests, to 1.22.0. It fixes a
+  way a request could be sent to the wrong address.
+
 ## [0.19.1] - 2026-11-14
 
 ### Changed
