@@ -4,8 +4,11 @@ FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9
 WORKDIR /build
 
 COPY requirements.txt .
+# --uploaded-prior-to P2D skips releases younger than 48 hours. CI gets the same
+# minimum age from Safe Chain; without it here, a build can pick up a package
+# published hours ago that no test run has seen.
 RUN python -m venv /opt/venv && \
-    /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
+    /opt/venv/bin/pip install --no-cache-dir --uploaded-prior-to P2D -r requirements.txt
 
 # Stage 2: Production image
 FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
