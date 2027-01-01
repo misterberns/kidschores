@@ -12,7 +12,6 @@
     "resolveJsonModule": true,
     "declaration": false,
     "noEmit": true,
-    "baseUrl": ".",
     "paths": {
       "@fixtures/*": ["./fixtures/*"],
       "@pages/*": ["./pages/*"]
