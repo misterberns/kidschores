@@ -3,7 +3,7 @@
 # that still resolve pre-built wheels for Python 3.14
 fastapi~=0.142.4  # 0.143+ carries breaking changes: own review (hold)
 uvicorn[standard]~=0.54.0  # >=0.33 for IP-network FORWARDED_ALLOW_IPS
-sqlalchemy~=2.0.51
+sqlalchemy~=2.1.10
 pydantic~=2.13.4
 pydantic[email]~=2.13.4
 pydantic-settings~=2.14.2
