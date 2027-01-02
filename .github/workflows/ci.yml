@@ -142,6 +142,10 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
+      - name: Type check the tests
+        working-directory: e2e
+        run: npx tsc --noEmit
+
       - name: Wait for the stack
         run: |
           timeout 180 bash -c 'until curl -sf http://localhost:3103/api/health >/dev/null; do sleep 3; done'

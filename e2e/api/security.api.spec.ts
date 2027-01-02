@@ -1,4 +1,4 @@
-import { test as base, expect, APIRequestContext, Playwright } from '@playwright/test';
+import { test as base, expect, APIRequestContext, PlaywrightWorkerArgs } from '@playwright/test';
 import { TestData } from '../fixtures/test-data';
 import { getOrCacheTokens, API_URL, TEST_USER } from '../fixtures/cached-auth';
 
@@ -31,7 +31,7 @@ const createdIds: { entity: string; id: string }[] = [];
 async function trackCreated(
   ctx: APIRequestContext,
   entity: string,
-  data: Record<string, unknown>,
+  data: object,
 ): Promise<Record<string, unknown>> {
   const resp = await ctx.post(`/api/${entity}`, { data });
   const body = await resp.json();
@@ -309,7 +309,7 @@ test.describe('Security — Rate Limiting', () => {
 test.describe('Security — Token revocation (v0.15.0)', () => {
   // DEDICATED user per run — never the cached-auth fixture user, whose tokens
   // are shared across workers (revoking those would break the whole suite).
-  async function registerDedicated(playwright: Playwright) {
+  async function registerDedicated(playwright: PlaywrightWorkerArgs['playwright']) {
     const ctx = await playwright.request.newContext({
       baseURL: API_URL,
       extraHTTPHeaders: { 'Content-Type': 'application/json' },
