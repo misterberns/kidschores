@@ -1,4 +1,4 @@
-/** The small pieces Home, Chores and Rewards are built from (v0.20.0). */
+/** The small pieces Home, Chores and Rewards are built from (v1.0.0). */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Clock, Target, Volume2 } from 'lucide-react';

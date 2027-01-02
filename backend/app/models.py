@@ -175,7 +175,7 @@ class Kid(Base):
     # Badges earned (list of badge IDs)
     badges = Column(JSON, default=list)
 
-    # Look (v0.20.0): one color for the whole family, and big picture tiles with
+    # Look (v1.0.0): one color for the whole family, and big picture tiles with
     # read-aloud for kids who do not read yet
     color = Column(String(20), nullable=True)
     picture_mode = Column(Boolean, default=False, server_default="0", nullable=False)

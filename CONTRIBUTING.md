@@ -125,8 +125,9 @@ frontend/src/
   theme/       # Theme system (colors, seasonal themes)
 ```
 
-See [docs/RELEASE.md](docs/RELEASE.md) for the release checklist (version bumps,
-docs to update, screenshots, tagging).
+Describe your change under `[Unreleased]` in `CHANGELOG.md` and leave the version number
+alone; the release sets it. See [docs/RELEASE.md](docs/RELEASE.md) for what the numbers
+mean and the release checklist.
 
 ## Reporting Bugs
 

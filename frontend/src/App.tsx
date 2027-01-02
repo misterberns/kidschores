@@ -71,7 +71,7 @@ function AppPages() {
           <Route path="/rewards" element={<Rewards />} />
           <Route path="/allowance" element={<Allowance />} />
           <Route path="/kids/:kidId" element={<KidPage />} />
-          {/* Until v0.20.0 this was its own tab; old bookmarks land on a kid's page. */}
+          {/* Until v1.0.0 this was its own tab; old bookmarks land on a kid's page. */}
           <Route path="/history" element={<KidPage />} />
           {role === 'parent' && <Route path="/admin" element={<Admin />} />}
           {role === 'parent' && <Route path="/onboarding" element={<Onboarding />} />}

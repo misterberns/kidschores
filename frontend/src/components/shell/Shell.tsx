@@ -1,5 +1,5 @@
 /**
- * The frame around every page (v0.20.0): tabs at the bottom on a phone, a side rail on
+ * The frame around every page (v1.0.0): tabs at the bottom on a phone, a side rail on
  * a tablet or computer, and one account menu for everything that is not a daily task.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';

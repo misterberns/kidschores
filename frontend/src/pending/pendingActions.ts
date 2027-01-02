@@ -1,5 +1,5 @@
 /**
- * Instant taps with Undo (v0.20.0).
+ * Instant taps with Undo (v1.0.0).
  *
  * A tap shows its result at once and is sent five seconds later, so Undo means
  * "never sent" and needs no reverse call on the server. The next tap sends the one

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/misterberns/kidschores/releases"><img src="https://img.shields.io/badge/Version-v0.19.2-green?style=flat-square" alt="Version"></a>
+  <a href="https://github.com/misterberns/kidschores/releases"><img src="https://img.shields.io/badge/Version-v1.0.0-green?style=flat-square" alt="Version"></a>
   <a href="https://github.com/misterberns/kidschores/actions/workflows/ci.yml"><img src="https://github.com/misterberns/kidschores/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Status-Active-brightgreen?style=flat-square" alt="Status">
   <img src="https://img.shields.io/badge/License-GPL%203.0-blue?style=flat-square" alt="License">
@@ -297,7 +297,7 @@ kidschores/
 │   └── pages/               # Page Object Models
 ├── scripts/
 │   ├── kc-build.sh          # Build + push to container registry
-│   └── check-version-consistency.sh  # CI gate: all version surfaces must match
+│   └── version.py                    # Sets the version everywhere; CI checks it
 ├── .github/
 │   ├── workflows/ci.yml     # CI: frontend checks, backend pytest, full e2e stack
 │   └── dependabot.yml       # Weekly dependency updates (npm, pip, actions, docker)
@@ -347,4 +347,5 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines
 
 ## Version
 
-Current version: **0.19.2** (see [CHANGELOG.md](CHANGELOG.md) for history)
+Current version: **1.0.0** (see [CHANGELOG.md](CHANGELOG.md) for history and
+[what the numbers mean](docs/RELEASE.md#version-numbers))

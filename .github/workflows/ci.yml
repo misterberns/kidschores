@@ -80,9 +80,9 @@ jobs:
             backend/requirements.txt
             backend/requirements-dev.txt
 
-      - name: Version-surface consistency (docs/RELEASE.md section 1)
+      - name: Same version everywhere (docs/RELEASE.md section 1)
         working-directory: .
-        run: bash scripts/check-version-consistency.sh
+        run: python scripts/version.py check
 
       # Same ordering rule as the frontend job — before the install, own step.
       # Node is preinstalled on ubuntu-latest, so npx works without setup-node.

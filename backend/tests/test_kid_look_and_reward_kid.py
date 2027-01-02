@@ -1,4 +1,4 @@
-"""v0.20.0: a kid's color and picture mode belong to the family, everyone is on the
+"""v1.0.0: a kid's color and picture mode belong to the family, everyone is on the
 "Who's using KidsChores?" list, and a reward decision goes to the kid who asked."""
 import sqlite3
 import uuid
