@@ -112,8 +112,7 @@ test.describe('Chores Page', () => {
 
       await choresPage.claimChore(choreName, kidName);
 
-      // Note: The Chores page doesn't show claimed status (GET /chores doesn't return it)
-      // Verify the claim was successful by checking the pending approvals API
+      expect(await choresPage.getChoreStatus(choreName)).toBe('claimed');
       const approvalsResp = await authApiContext.get('/api/approvals/pending');
       const approvals = await approvalsResp.json();
       // API returns { chores: [...], rewards: [...] } with chore_id and kid_id fields
@@ -137,14 +136,39 @@ test.describe('Chores Page', () => {
       expect(hasPendingChore).toBe(true);
     });
 
-    test('should show pending status on chore card', async ({ authenticatedPage }) => {
+    test('undo takes a tap back and nothing is sent', async ({ authenticatedPage, authApiContext }) => {
       await choresPage.goto();
       await choresPage.waitForChoresToLoad();
+      expect(await choresPage.getChoreStatus(choreName)).toBe('pending');
 
-      // The Chores page always shows "pending" because GET /chores doesn't include claim status
-      // This test verifies the chore card displays correctly
-      const card = choresPage.getChoreCardByText(choreName);
-      await expect(card.getByText(/pending/i)).toBeVisible();
+      await authenticatedPage.getByTestId(`claim-btn-${choreId}`).click();
+      expect(await choresPage.getChoreStatus(choreName)).toBe('claimed');
+      await choresPage.undoButton.click();
+      expect(await choresPage.getChoreStatus(choreName)).toBe('pending');
+
+      // Past the moment it would have been sent
+      await authenticatedPage.waitForTimeout(5500);
+      const approvals = await (await authApiContext.get('/api/approvals/pending')).json();
+      expect(approvals.chores.filter((c: { chore_id: string }) => c.chore_id === choreId)).toHaveLength(0);
+    });
+
+    test('leaving the page sends a waiting tap', async ({ authenticatedPage, authApiContext }) => {
+      await choresPage.goto();
+      await authenticatedPage.getByTestId(`claim-btn-${choreId}`).click();
+      await authenticatedPage.goto('about:blank');
+
+      await expect
+        .poll(async () => {
+          const approvals = await (await authApiContext.get('/api/approvals/pending')).json();
+          return approvals.chores.filter((c: { chore_id: string }) => c.chore_id === choreId).length;
+        })
+        .toBe(1);
+    });
+
+    test('a picture-mode kid gets big tiles', async ({ authenticatedPage, authApiContext }) => {
+      await authApiContext.put(`/api/kids/${kidId}`, { data: { picture_mode: true } });
+      await choresPage.goto();
+      await expect(authenticatedPage.getByTestId('picture-tiles').getByText(choreName)).toBeVisible();
     });
   });
 

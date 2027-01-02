@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Home is now "today".** A parent sees what needs a decision first, then how
+  every kid is doing. A kid sees their progress for the day, the next chore with
+  a large "I did it" button, and what they are saving for.
+- **Undo.** Marking a chore done, approving it or sending it back changes the
+  screen at once and can be taken back for five seconds. Leaving the app sends
+  it straight away.
+- **Approve all.** One button approves every waiting chore. Rewards are always
+  decided one by one, and the request now says what it costs.
+- **A page for each kid**, opened by tapping them on Home: points, savings goal,
+  badges, level, streak and history. The old History page leads here.
+- **Big pictures.** A setting for kids who do not read yet: large picture tiles
+  and a button that reads the chore aloud.
+- **Save for it.** A reward a kid cannot afford yet shows how many points are
+  missing and can be made their savings goal with one tap.
+
+### Changed
+- Chores are grouped into To do, Waiting for a parent and Done, for one kid at a
+  time. "All" still lists every chore.
+- Phones keep the tabs at the bottom; tablets and computers get a side menu. The
+  theme switch, help, problem report and sign out moved into the account menu.
+  "Allowance" is now called "Money" in the menu.
+- Each kid has their own color, the same on every device. Parents pick it under
+  Parent > Kids. A color picked in one browser before this version is not kept.
+- "Deny" is now "Not yet", because the chore goes back to the kid's list.
+- The app no longer loads fonts from Google.
+
+### Fixed
+- A chore a parent sent back could not be marked done again until the next day.
+- When two kids asked for the same reward, approving one could charge the other.
+- "Who's using KidsChores?" said there were no kids for a parent who had signed
+  up with an email address.
+- Two kids could get the same color.
+- Text that was too faint on the Help and Notifications pages, and small buttons
+  that were hard to tap.
+
 ## [0.19.2] - 2026-12-31
 
 ### Changed

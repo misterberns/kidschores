@@ -1,7 +1,7 @@
 """Pydantic schemas for request/response validation."""
 from datetime import datetime
 from typing import List, Literal, Optional
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 # --- Kid Schemas ---
@@ -574,6 +574,27 @@ class ParentCreateWithInvite(ParentBase):
 class MessageResponse(BaseModel):
     """Generic message response."""
     message: str
+
+
+class Decision(BaseModel):
+    """One parent decision on a pending request."""
+    kind: Literal["chore", "reward"]
+    id: str
+    kid_id: str
+    approve: bool
+
+
+class DecisionsRequest(BaseModel):
+    decisions: List[Decision] = Field(min_length=1, max_length=100)
+
+
+class DecisionResult(BaseModel):
+    ok: bool
+    detail: Optional[str] = None
+
+
+class DecisionsResponse(BaseModel):
+    results: List[DecisionResult]  # same order as the request
 
 
 class PendingCountResponse(BaseModel):

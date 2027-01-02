@@ -1,9 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { PiggyBank } from 'lucide-react';
 import { goalsApi } from '../../api/client';
 import type { GoalsListResponse, SavingsGoal } from '../../api/client';
-import { ProgressRing } from '../gamification/ProgressRing';
-import { DynamicIcon } from '../DynamicIcon';
 
 /** Shared per-kid goals query — react-query dedupes by key, so the Home card
  * (ring + real points_per_dollar for the $ line + celebration watcher) and the
@@ -31,52 +28,5 @@ export function pickTopGoal(data: GoalsListResponse | undefined): SavingsGoal | 
 export function formatGoalDollars(points: number, pointsPerDollar: number): string {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(
     points / (pointsPerDollar || 100)
-  );
-}
-
-/**
- * Compact savings-goal ring for the Home kid card: the nearest-complete active
- * goal as a ProgressRing in the kid's accent. Renders nothing when the kid has
- * no active goals.
- */
-export function GoalRing({ kidId }: { kidId: string }) {
-  const { data } = useGoals(kidId);
-  const goal = pickTopGoal(data);
-  if (!data || !goal) return null;
-
-  const ppd = data.points_per_dollar;
-  const balance = Math.min(Math.floor(data.current_points), goal.target_points);
-
-  return (
-    <div className="mt-4 pt-4 border-t border-border-primary" data-testid={`goal-ring-${kidId}`}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-2 flex items-center gap-1.5">
-        <PiggyBank size={13} />
-        Savings Goal
-      </p>
-      <div className="flex items-center gap-3">
-        <ProgressRing
-          progress={goal.progress_pct}
-          size={56}
-          strokeWidth={5}
-          color="var(--kid-accent, var(--primary-500))"
-        >
-          <DynamicIcon icon={goal.icon} size={24} />
-        </ProgressRing>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-text-primary truncate">{goal.name}</p>
-          <p className="text-xs text-text-muted stat-number">
-            {balance.toLocaleString()} / {goal.target_points.toLocaleString()} pts
-            <span className="ml-1">({formatGoalDollars(goal.target_points, ppd)} goal)</span>
-          </p>
-          {goal.reached ? (
-            <p className="text-xs font-semibold text-accent-500">Goal reached — ready to cash in!</p>
-          ) : (
-            <p className="text-xs text-text-muted">
-              {(goal.target_points - balance).toLocaleString()} pts to go
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
   );
 }

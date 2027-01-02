@@ -81,8 +81,11 @@ def todays_chores_for_kid(
             continue
 
         claim = claims_today.get((chore.id, kid.id))
-        status = claim.status if claim else "pending"
-        claimed_by = kid.name if claim else None
+        # A claim a parent sent back ("disapproved") leaves the chore to do again:
+        # claim_chore_for_kid accepts a new claim, so the list has to offer one.
+        open_claim = claim is not None and claim.status in ("claimed", "approved")
+        status = claim.status if open_claim else "pending"
+        claimed_by = kid.name if open_claim else None
 
         result.append(TodaysChoreResponse(
             **{k: v for k, v in chore.__dict__.items() if not k.startswith('_')},

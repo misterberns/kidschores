@@ -32,14 +32,16 @@
 ## Features
 
 - **Kids Management** - Track points, streaks, and chore completions
-- **Chore System** - Create, assign, and track chores with claiming workflow
+- **Today first** - Home shows parents what needs a decision and how each kid is doing, and shows kids their progress and the next chore
+- **Chore System** - Create, assign, and track chores; kids mark them done with one tap and can undo it
 - **Rewards** - Define rewards with point costs for kids to redeem
-- **Parent Approval** - Parents approve chore completions and reward redemptions
+- **Parent Approval** - Approve chores one by one or all at once, decide reward requests, and undo a slip within five seconds
+- **Big Pictures Mode** - Large picture tiles with a read-aloud button for kids who do not read yet
 - **Points System** - Flexible points with multipliers and adjustments
 - **Savings Goals** - Kids save toward up to 3 goals with progress rings, real-dollar amounts, a reach celebration, and one-tap cash-in to a payout request; parents can boost progress
 - **Badges & Achievements** - Automatic awards (streaks, milestones, early bird, first reward) with full-screen unlock celebrations, push notifications, and rarity-ringed badge art; parents can create custom badges
 - **Challenges** - Time-boxed goals (chore count or points earned) with live progress bars, bonus-point and badge rewards
-- **Kid Avatars** - Per-kid emoji + color picker
+- **Kid Colors** - Each kid has their own color on every device, picked by a parent
 - **Kiosk Mode** - Turn a shared tablet into a family chore board: kids tap their name, see today's chores as big buttons and mark them done, then it returns to the name picker on its own. The tablet holds a claim-only device token, never a parent session, and a parent can remove it from the dashboard. Set one up by starting it on the tablet, or with a one-time pairing code from a parent's own phone, which also works inside another dashboard such as Home Assistant (see `KC_FRAME_ANCESTORS`). Grown-ups assigned to chores appear on it too and mark theirs done instantly (no points), and a parent can approve the kids' claims right on the tablet with their PIN
 - **Google SSO** - Parents and kids sign in with Google (optional)
 - **Email Notifications** - Parents notified on chore claims and reward redemptions

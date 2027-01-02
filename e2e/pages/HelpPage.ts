@@ -11,7 +11,7 @@ export class HelpPage {
   readonly page: Page;
 
   readonly pageTitle: Locator;
-  readonly backToAdminLink: Locator;
+  readonly backToHomeLink: Locator;
   readonly versionBadge: Locator;
   /** h3 section headings (not clickable) */
   readonly accordionSections: Locator;
@@ -22,7 +22,7 @@ export class HelpPage {
     this.page = page;
 
     this.pageTitle = page.getByRole('heading', { name: /Parent Guide/i });
-    this.backToAdminLink = page.getByRole('link', { name: /Back to Admin/i });
+    this.backToHomeLink = page.getByRole('link', { name: /Back to Home/i });
     this.versionBadge = page.locator('.font-mono').filter({ hasText: 'KidsChores v' });
     // Section titles are h3 elements
     this.accordionSections = page.locator('h3').filter({ hasText: /Getting Started|Managing Chores|Approvals & Points|Badges & Challenges|Allowance System|Rewards|Notifications/i });

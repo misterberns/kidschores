@@ -91,9 +91,9 @@ export default {
         },
       },
       fontFamily: {
-        // Inter body + Space Grotesk display (both loaded in index.css).
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif'],
+        // Inter body + Space Grotesk display (both self-hosted, see index.css).
+        sans: ['Inter Variable', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Space Grotesk Variable', 'Inter Variable', 'system-ui', 'sans-serif'],
       },
       fontWeight: {
         medium: '500',

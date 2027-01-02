@@ -218,8 +218,8 @@ export class AdminPage {
 
     await expect(card.first()).toBeVisible();
     await Promise.all([
-      this.page.waitForResponse((resp) => resp.url().includes('/approve') && resp.ok()),
-      card.first().getByRole('button', { name: /Approve/i }).click(),
+      this.page.waitForResponse((resp) => resp.url().includes('/approvals/decide') && resp.ok()),
+      card.first().getByRole('button', { name: /^Approve/ }).click(),
     ]);
   }
 
@@ -231,8 +231,8 @@ export class AdminPage {
 
     await expect(card.first()).toBeVisible();
     await Promise.all([
-      this.page.waitForResponse((resp) => resp.url().includes('/disapprove') && resp.ok()),
-      card.first().getByRole('button', { name: /Deny/i }).click(),
+      this.page.waitForResponse((resp) => resp.url().includes('/approvals/decide') && resp.ok()),
+      card.first().getByRole('button', { name: /^Not yet/ }).click(),
     ]);
   }
 

@@ -312,7 +312,7 @@ export function Allowance() {
     return (
       <div className="text-center py-12">
         <Wallet size={48} className="mx-auto text-text-muted mb-4" />
-        <h2 className="text-xl font-bold text-text-primary">No Kids Yet</h2>
+        <h1 className="text-xl font-bold text-text-primary">No Kids Yet</h1>
         <p className="text-text-secondary mt-2">Add kids from the Parent section to get started.</p>
       </div>
     );
@@ -322,10 +322,10 @@ export function Allowance() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold flex items-center gap-2 text-text-primary">
+        <h1 className="text-xl font-bold flex items-center gap-2 text-text-primary">
           <Wallet size={24} className="text-status-approved-border" />
           Allowance
-        </h2>
+        </h1>
         {isParent && (
           <IconButton
             label={showSettings ? 'Hide allowance settings' : 'Show allowance settings'}

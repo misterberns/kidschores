@@ -1,286 +1,167 @@
 import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Star, ShoppingBag, Lock, Gift } from 'lucide-react';
-import { DynamicIcon } from '../components/DynamicIcon';
-import { kidsApi, rewardsApi } from '../api/client';
-import type { Reward, Kid } from '../api/client';
-import { useReducedMotion } from '../hooks/useReducedMotion';
-import { staggerContainer, listItemVariants } from '../utils/animations';
-import { AnimatedPoints } from '../components/AnimatedPoints';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check } from 'lucide-react';
+import { goalsApi, rewardsApi } from '../api/client';
+import type { Kid, Reward } from '../api/client';
+import { useAuth } from '../auth';
 import { ConfettiBurst } from '../components/celebrations/Confetti';
+import { DynamicIcon } from '../components/DynamicIcon';
+import { useGoals } from '../components/goals/GoalRing';
+import { PageHeader } from '../components/shell/Shell';
 import { SkeletonChoreCardList } from '../components/skeletons';
-import { Button } from '../components/ui';
+import { Bar, KidChips, Sheet, useKidClass } from '../components/today/parts';
+import { useKids, useTodayFor } from '../hooks/useFamily';
 import { useToast } from '../hooks/useToast';
+import { plural } from '../utils/plural';
 
-function RewardCard({
-  reward,
-  kids,
-  onRedeem,
-  index,
-}: {
-  reward: Reward;
-  kids: Kid[];
-  onRedeem: (rewardId: string, kidId: string) => void;
-  index: number;
-}) {
-  const [showKidSelect, setShowKidSelect] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
-
-  // Check which kids can afford this reward
-  const affordableKids = kids.filter(kid => kid.points >= reward.cost);
+/** "Get Pizza night?", then what happened. */
+function GetSheet({ reward, kid, onClose, onGot }: { reward: Reward; kid: Kid; onClose: () => void; onGot: () => void }) {
+  const queryClient = useQueryClient();
+  // Fixed when the question is asked: the balance behind it may already have moved on.
+  const [left] = useState(kid.points - reward.cost);
+  const ask = useMutation({
+    mutationFn: () => rewardsApi.redeem(reward.id, kid.id),
+    onSuccess: () => {
+      for (const key of ['kids', 'approvals', 'approvals-count', 'goals']) queryClient.invalidateQueries({ queryKey: [key] });
+      if (!reward.requires_approval) onGot();
+    },
+    meta: { errorFallback: "Couldn't ask for this reward" },
+  });
 
   return (
-    <motion.div
-      data-testid={`reward-card-${reward.id}`}
-      className="card p-4"
-      variants={prefersReducedMotion ? undefined : listItemVariants}
-      initial={prefersReducedMotion ? false : 'hidden'}
-      animate="visible"
-      whileHover={prefersReducedMotion ? {} : { x: -2, y: -2 }}
-      whileTap={prefersReducedMotion ? {} : { scale: 0.99 }}
-      transition={{ delay: index * 0.05 }}
-    >
-      <div className="flex items-start gap-4">
-        <div className="w-16 h-16 bg-bg-accent rounded-xl border border-border-primary flex items-center justify-center flex-shrink-0">
-          <DynamicIcon icon={reward.icon || 'mdi:gift'} size={32} className="text-accent-500" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <h3 className="font-bold text-lg text-text-primary" data-testid={`reward-name-${reward.id}`}>
-            {reward.name}
-          </h3>
-          {reward.description && (
-            <p className="text-sm mt-1 text-text-secondary line-clamp-2">{reward.description}</p>
-          )}
-          <div className="mt-2 flex items-center gap-2">
-            <div className="flex items-center gap-1 bg-accent-500/10 px-2 py-0.5 rounded-full">
-              <Star size={18} className="text-accent-500" fill="currentColor" />
-              <span className="text-xl font-bold text-accent-500" data-testid={`reward-cost-${reward.id}`}>
-                {reward.cost}
-              </span>
-            </div>
-            <span className="text-sm text-text-muted">points needed</span>
-          </div>
-        </div>
-      </div>
+    <Sheet label={`Get ${reward.name}?`} onClose={onClose}>
+      <DynamicIcon icon={reward.icon || 'gift'} size={64} />
+      {ask.isSuccess ? (
+        <>
+          <h2>{reward.requires_approval ? 'Sent to a parent' : "It's yours"}</h2>
+          <p>
+            {reward.requires_approval
+              ? 'The points come off when they say yes.'
+              : `${plural(reward.cost, 'point')} spent. ${kid.name} has ${left.toLocaleString('en-US')} left.`}
+          </p>
+          <button className="kc-btn is-wide" onClick={onClose}>OK</button>
+        </>
+      ) : (
+        <>
+          <h2>Get {reward.name}?</h2>
+          <p>
+            It costs {plural(reward.cost, 'point')}. {kid.name} will have {left.toLocaleString('en-US')} left.
+          </p>
+          <button className="kc-btn is-wide" disabled={ask.isPending} onClick={() => ask.mutate()}>
+            {ask.isPending ? 'Sending…' : reward.requires_approval ? 'Ask a parent' : 'Get it now'}
+          </button>
+          <button className="kc-btn is-quiet is-wide" onClick={onClose}>Not now</button>
+        </>
+      )}
+    </Sheet>
+  );
+}
 
-      <div className="mt-4 relative">
-        {affordableKids.length > 0 ? (
-          <>
-            <Button
-              variant="accent"
-              size="lg"
-              fullWidth
-              data-testid={`redeem-btn-${reward.id}`}
-              onClick={() => setShowKidSelect(!showKidSelect)}
-            >
-              <ShoppingBag size={18} />
-              Get This!
-            </Button>
+function RewardCard({ reward, kid, onGet }: { reward: Reward; kid: Kid; onGet: () => void }) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const { data: goals } = useGoals(kid.id);
+  const missing = reward.cost - kid.points;
+  const saving = goals?.goals.some((g) => g.status === 'active' && g.name === reward.name && g.target_points === reward.cost);
+  const save = useMutation({
+    mutationFn: () => goalsApi.create(kid.id, { name: reward.name, icon: reward.icon, target_points: reward.cost }),
+    onSuccess: () => {
+      toast.success(`${kid.name} is saving for ${reward.name}`);
+      return queryClient.invalidateQueries({ queryKey: ['goals', kid.id] });
+    },
+    meta: { errorFallback: "Couldn't start saving for this" },
+  });
 
-            <AnimatePresence>
-              {showKidSelect && (
-                <>
-                  <motion.div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setShowKidSelect(false)}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                  />
-                  <motion.div
-                    className="absolute left-0 right-0 mt-2 rounded-xl shadow-xl p-2 z-50 bg-bg-elevated border border-bg-accent"
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: -10, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                    transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                  >
-                    <p className="text-xs px-2 py-1 text-text-muted">Who's redeeming?</p>
-                    {affordableKids.map((kid, i) => (
-                      <motion.button
-                        key={kid.id}
-                        onClick={() => {
-                          onRedeem(reward.id, kid.id);
-                          setShowKidSelect(false);
-                        }}
-                        className="w-full text-left px-3 py-2.5 rounded-lg font-medium flex justify-between items-center text-text-primary hover:bg-bg-accent"
-                        initial={prefersReducedMotion ? false : { opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.05 }}
-                        whileHover={prefersReducedMotion ? {} : { x: 4 }}
-                      >
-                        <span>{kid.name}</span>
-                        <div className="flex items-center gap-1 text-sm text-text-muted">
-                          <Star size={14} className="text-accent-500" fill="currentColor" />
-                          {Math.floor(kid.points)}
-                        </div>
-                      </motion.button>
-                    ))}
-                  </motion.div>
-                </>
-              )}
-            </AnimatePresence>
-          </>
-        ) : (
-          <motion.div
-            className="text-center py-3 bg-bg-accent rounded-xl"
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
+  return (
+    <li className="card kc-card kc-rw" data-testid={`reward-card-${reward.id}`}>
+      <span className="kc-art" aria-hidden="true"><DynamicIcon icon={reward.icon || 'gift'} size={46} /></span>
+      <b data-testid={`reward-name-${reward.id}`}>{reward.name}</b>
+      {reward.description && <small>{reward.description}</small>}
+      <small data-testid={`reward-cost-${reward.id}`}>{plural(reward.cost, 'point')}</small>
+      {missing <= 0 ? (
+        <button className="kc-btn" data-testid={`redeem-btn-${reward.id}`} aria-label={`Get it: ${reward.name}`} onClick={onGet}>
+          Get it
+        </button>
+      ) : (
+        <>
+          <Bar value={(100 * kid.points) / reward.cost} label={`Saved for ${reward.name}`} />
+          <button
+            className="kc-btn is-quiet"
+            data-testid={`save-btn-${reward.id}`}
+            disabled={saving || save.isPending}
+            aria-label={saving ? `Saving for ${reward.name}` : `${plural(missing, 'point')} to go. Save for ${reward.name}`}
+            onClick={() => save.mutate()}
           >
-            <div className="flex items-center justify-center gap-2 text-text-muted">
-              <Lock size={18} />
-              <span className="font-medium">Need more points!</span>
-            </div>
-          </motion.div>
-        )}
-      </div>
-    </motion.div>
+            {saving ? (
+              <><Check size={18} aria-hidden="true" /> Saving for it</>
+            ) : (
+              `${missing.toLocaleString('en-US')} to go · Save`
+            )}
+          </button>
+        </>
+      )}
+    </li>
   );
 }
 
 export function Rewards() {
   const queryClient = useQueryClient();
-  const [showConfetti, setShowConfetti] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
-  const toast = useToast();
-
-  const { data: kids = [] } = useQuery({
-    queryKey: ['kids'],
-    queryFn: () => kidsApi.list().then(res => res.data),
-  });
-
-  const { data: rewards = [], isLoading, isError } = useQuery({
+  const kidClass = useKidClass();
+  const { role, activeKidId } = useAuth();
+  const { kids } = useKids();
+  const days = useTodayFor(kids);
+  const [picked, setPicked] = useState<string | null>(activeKidId);
+  const [asking, setAsking] = useState<Reward | null>(null);
+  const [party, setParty] = useState(false);
+  const { data = [], isLoading, isError } = useQuery({
     queryKey: ['rewards'],
-    queryFn: () => rewardsApi.list().then(res => res.data),
+    queryFn: () => rewardsApi.list().then((r) => r.data),
   });
 
-  const redeemMutation = useMutation({
-    mutationFn: ({ rewardId, kidId }: { rewardId: string; kidId: string }) =>
-      rewardsApi.redeem(rewardId, kidId),
-    onSuccess: (_data, { rewardId }) => {
-      const reward = rewards.find(r => r.id === rewardId);
-      if (reward) {
-        toast.rewardRedeemed(reward.name, reward.cost);
-      }
-      queryClient.invalidateQueries({ queryKey: ['rewards'] });
-      queryClient.invalidateQueries({ queryKey: ['kids'] });
-      // Trigger celebration on successful redemption
-      setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 2500);
-    },
-  });
-
-  const handleRedeem = (rewardId: string, kidId: string) => {
-    redeemMutation.mutate({ rewardId, kidId });
-  };
-
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="flex gap-2 overflow-x-auto pb-2">
-          {[1, 2].map(i => (
-            <div key={i} className="card px-4 py-2.5 flex items-center gap-2 flex-shrink-0">
-              <div className="w-16 h-4 bg-bg-accent rounded animate-pulse" />
-            </div>
-          ))}
-        </div>
-        <SkeletonChoreCardList count={3} />
-      </div>
-    );
-  }
-
-  // Show kids' points at the top with animations
-  const kidPoints = kids.map((kid, index) => (
-    <motion.div
-      key={kid.id}
-      className="card px-4 py-2.5 flex items-center gap-2 flex-shrink-0"
-      initial={prefersReducedMotion ? false : { opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.1 }}
-    >
-      <span className="font-bold text-text-primary">{kid.name}</span>
-      <AnimatedPoints value={Math.floor(kid.points)} size="sm" />
-    </motion.div>
-  ));
-
-  if (isError) {
-    return (
-      <div className="space-y-4">
-        <div className="flex gap-2 overflow-x-auto pb-2">{kidPoints}</div>
-        <div className="text-center py-12">
-          <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-primary-50 flex items-center justify-center">
-            <Gift size={28} className="text-primary-500" />
-          </div>
-          <h2 className="text-2xl font-bold text-text-primary">
-            Couldn't load the reward shop
-          </h2>
-          <p className="mt-2 text-text-secondary">
-            Check your connection and{' '}
-            <button
-              onClick={() => queryClient.invalidateQueries({ queryKey: ['rewards'] })}
-              className="underline font-medium text-text-primary"
-            >
-              try again
-            </button>
-            .
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (rewards.length === 0) {
-    return (
-      <div className="space-y-4">
-        <div className="flex gap-2 overflow-x-auto pb-2">{kidPoints}</div>
-        <div className="text-center py-12">
-          <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-primary-50 flex items-center justify-center">
-            <Gift size={28} className="text-primary-500" />
-          </div>
-          <h2 className="text-2xl font-bold text-text-primary">
-            Reward shop is empty!
-          </h2>
-          <p className="mt-2 text-text-secondary">
-            Parents can add rewards from the Parent section.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const kid = kids.find((k) => k.id === picked) ?? kids[0];
+  // What this kid can have now comes first, then the closest ones to save for.
+  const rewards = kid
+    ? data
+        .filter((r) => !r.eligible_kids?.length || r.eligible_kids.includes(kid.id))
+        .sort((a, b) => Number(a.cost > kid.points) - Number(b.cost > kid.points) || a.cost - b.cost)
+    : [];
 
   return (
-    <div className="space-y-4">
-      {/* Points Display */}
-      <div className="flex gap-2 overflow-x-auto pb-2">{kidPoints}</div>
-
-      <motion.h2
-        className="text-xl font-bold flex items-center gap-2 text-text-primary"
-        initial={prefersReducedMotion ? false : { opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <ShoppingBag size={24} className="text-accent-500" />
-        Reward Shop
-      </motion.h2>
-
-      <motion.div
-        className="grid gap-4"
-        variants={prefersReducedMotion ? undefined : staggerContainer}
-        initial={prefersReducedMotion ? false : 'hidden'}
-        animate="visible"
-      >
-        {rewards.map((reward, index) => (
-          <RewardCard
-            key={reward.id}
-            reward={reward}
-            kids={kids}
-            onRedeem={handleRedeem}
-            index={index}
-          />
-        ))}
-      </motion.div>
-
-      {/* Celebration Effects */}
-      <ConfettiBurst show={showConfetti} onComplete={() => setShowConfetti(false)} />
+    <div className={kid ? kidClass(kid) : ''}>
+      <ConfettiBurst show={party} onComplete={() => setParty(false)} />
+      <PageHeader title="Rewards">{kid && <span className="kc-pts" data-testid="shop-points">{plural(kid.points, 'point')}</span>}</PageHeader>
+      {kid && <KidChips days={days} selected={kid.id} onSelect={setPicked} />}
+      {isLoading ? (
+        <div className="mt-4"><SkeletonChoreCardList count={3} /></div>
+      ) : isError ? (
+        <p className="kc-empty" role="alert">
+          Couldn't load the reward shop. Check your connection and{' '}
+          <button className="underline" onClick={() => queryClient.invalidateQueries({ queryKey: ['rewards'] })}>try again</button>.
+        </p>
+      ) : rewards.length === 0 ? (
+        <p className="kc-empty">
+          Reward shop is empty!
+          {role !== 'kid' && <><br />Parents can add rewards from the Parent section.</>}
+        </p>
+      ) : (
+        <ul className="kc-shop">
+          {rewards.map((r) => (
+            <RewardCard key={r.id} reward={r} kid={kid} onGet={() => setAsking(r)} />
+          ))}
+        </ul>
+      )}
+      {asking && kid && (
+        <GetSheet
+          key={asking.id}
+          reward={asking}
+          kid={kid}
+          onClose={() => setAsking(null)}
+          onGot={() => {
+            setAsking(null);
+            setParty(true);
+          }}
+        />
+      )}
     </div>
   );
 }

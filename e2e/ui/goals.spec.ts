@@ -31,12 +31,13 @@ test.describe('Savings Goals (parent)', () => {
     await expect(page.getByText('New Bike')).toBeVisible();
     await expect(page.getByText('0 / 500 pts')).toBeVisible();
 
-    // Home kid card shows the compact goal ring
+    // Home shows the goal on the kid's card (phones)
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
     await expect(page.getByTestId(`goal-ring-${kidId}`)).toBeVisible();
     await expect(page.getByTestId(`goal-ring-${kidId}`).getByText('New Bike')).toBeVisible();
 
-    // ...and the allowance $ line uses the real conversion rate
+    // ...and the kid's own page shows what the points are worth, at the real rate
     const goalsResp = await apiContext.get(`/api/goals/${kidId}`);
     expect((await goalsResp.json()).points_per_dollar).toBe(100);
   });
@@ -143,7 +144,9 @@ base.describe('Savings Goals (kid session)', () => {
 
   base('kid cashes in from the Allowance goals card', async ({ page }) => {
     await authenticatePageAsKid(page, session);
-    await page.getByRole('link', { name: 'Allowance', exact: true }).first().click();
+    // A new device celebrates first
+    await page.getByRole('button', { name: 'Keep saving' }).click();
+    await page.getByRole('link', { name: 'Money', exact: true }).first().click();
     await page.waitForLoadState('networkidle');
 
     await page.getByTestId(`convert-goal-${goalId}`).click();

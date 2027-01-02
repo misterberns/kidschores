@@ -1,5 +1,7 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
+@import "./styles/today.css";
 @config "../tailwind.config.js";
 
 /* ============================================
@@ -118,7 +120,7 @@
   --tier-gold-from: #A8842E;   --tier-gold-to: #E7C66B;
 
   /* Typography */
-  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -202,12 +204,12 @@
    never a gradient block. Classes are applied to the card/scope root.
    Light mode deepens each hue for contrast on white. */
 
-.kid-cyan    { --kid-accent: #0284C7; --kid-accent-soft: rgba(2,132,199,.10); }
+.kid-cyan    { --kid-accent: #0273AD; --kid-accent-soft: rgba(2,132,199,.10); }
 .kid-violet  { --kid-accent: #7C3AED; --kid-accent-soft: rgba(124,58,237,.10); }
-.kid-magenta { --kid-accent: #DB2777; --kid-accent-soft: rgba(219,39,119,.10); }
-.kid-lime    { --kid-accent: #4D7C0F; --kid-accent-soft: rgba(77,124,15,.10); }
-.kid-coral   { --kid-accent: #EA580C; --kid-accent-soft: rgba(234,88,12,.10); }
-.kid-amber   { --kid-accent: #D97706; --kid-accent-soft: rgba(217,119,6,.12); }
+.kid-magenta { --kid-accent: #C81E6B; --kid-accent-soft: rgba(219,39,119,.10); }
+.kid-lime    { --kid-accent: #456F0D; --kid-accent-soft: rgba(77,124,15,.10); }
+.kid-coral   { --kid-accent: #BF3F0B; --kid-accent-soft: rgba(234,88,12,.10); }
+.kid-amber   { --kid-accent: #9A5B00; --kid-accent-soft: rgba(217,119,6,.12); }
 
 .dark .kid-cyan    { --kid-accent: #38BDF8; --kid-accent-soft: rgba(56,189,248,.13); }
 .dark .kid-violet  { --kid-accent: #A78BFA; --kid-accent-soft: rgba(167,139,250,.13); }
@@ -217,17 +219,17 @@
 .dark .kid-amber   { --kid-accent: #FBBF24; --kid-accent-soft: rgba(251,191,36,.12); }
 
 /* Legacy color-id aliases (existing kid.color values in the DB) */
-.kid-ocean, .kid-sapphire, .kid-sky, .kid-teal { --kid-accent: #0284C7; --kid-accent-soft: rgba(2,132,199,.10); }
+.kid-ocean, .kid-sapphire, .kid-sky, .kid-teal { --kid-accent: #0273AD; --kid-accent-soft: rgba(2,132,199,.10); }
 .dark .kid-ocean, .dark .kid-sapphire, .dark .kid-sky, .dark .kid-teal { --kid-accent: #38BDF8; --kid-accent-soft: rgba(56,189,248,.13); }
 .kid-grape, .kid-mauve, .kid-royal { --kid-accent: #7C3AED; --kid-accent-soft: rgba(124,58,237,.10); }
 .dark .kid-grape, .dark .kid-mauve, .dark .kid-royal { --kid-accent: #A78BFA; --kid-accent-soft: rgba(167,139,250,.13); }
-.kid-berry, .kid-maroon, .kid-flamingo { --kid-accent: #DB2777; --kid-accent-soft: rgba(219,39,119,.10); }
+.kid-berry, .kid-maroon, .kid-flamingo { --kid-accent: #C81E6B; --kid-accent-soft: rgba(219,39,119,.10); }
 .dark .kid-berry, .dark .kid-maroon, .dark .kid-flamingo { --kid-accent: #FB6FB1; --kid-accent-soft: rgba(251,111,177,.13); }
-.kid-forest, .kid-green { --kid-accent: #4D7C0F; --kid-accent-soft: rgba(77,124,15,.10); }
+.kid-forest, .kid-green { --kid-accent: #456F0D; --kid-accent-soft: rgba(77,124,15,.10); }
 .dark .kid-forest, .dark .kid-green { --kid-accent: #A3E635; --kid-accent-soft: rgba(163,230,53,.12); }
-.kid-sunset, .kid-peach { --kid-accent: #EA580C; --kid-accent-soft: rgba(234,88,12,.10); }
+.kid-sunset, .kid-peach { --kid-accent: #BF3F0B; --kid-accent-soft: rgba(234,88,12,.10); }
 .dark .kid-sunset, .dark .kid-peach { --kid-accent: #FF7A6B; --kid-accent-soft: rgba(255,122,107,.13); }
-.kid-gold { --kid-accent: #D97706; --kid-accent-soft: rgba(217,119,6,.12); }
+.kid-gold { --kid-accent: #9A5B00; --kid-accent-soft: rgba(217,119,6,.12); }
 .dark .kid-gold { --kid-accent: #FBBF24; --kid-accent-soft: rgba(251,191,36,.12); }
 
 /* Kid card — dark surface + accent edge (never a color block) */
@@ -262,7 +264,7 @@ html {
 body {
   height: 100%;
   overflow-x: hidden;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter Variable', system-ui, -apple-system, sans-serif;
   background-color: var(--bg-base);
   color: var(--text-primary);
   transition: background-color var(--transition-colors), color var(--transition-colors);
@@ -678,6 +680,12 @@ h2 {
 
   .shimmer::after {
     animation: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 
   .pulse-glow,

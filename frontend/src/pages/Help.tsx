@@ -26,11 +26,11 @@ export default function Help() {
       {/* Header */}
       <motion.div variants={prefersReducedMotion ? undefined : cardVariants} className="mb-6">
         <Link
-          to="/admin"
-          className="inline-flex items-center gap-1 text-sm text-primary-500 hover:text-primary-600 mb-4"
+          to="/"
+          className="inline-flex items-center gap-1 min-h-11 text-sm text-primary-500 hover:text-primary-600 mb-4"
         >
           <ArrowLeft size={16} />
-          Back to Admin
+          Back to Home
         </Link>
         <div className="flex items-center gap-3">
           <div className="p-3 bg-primary-100 dark:bg-primary-900/30 rounded-xl">
@@ -57,7 +57,7 @@ export default function Help() {
               <li>Select the <strong>Kids</strong> tab at the top</li>
               <li>Tap <strong>Add Kid</strong>, enter the kid's name, and tap <strong>Add</strong></li>
             </ol>
-            <p className="mt-2">Each kid gets their own profile with points, streaks, and badges. Use <strong>Edit</strong> on a kid to pick their accent color or link a Google email so they can sign in on their own device.</p>
+            <p className="mt-2">Each kid gets their own profile with points, streaks, and badges. Use <strong>Edit</strong> on a kid to pick their color for the whole family, turn on <strong>Big pictures</strong> for a kid who doesn't read yet, or link a Google email so they can sign in on their own device.</p>
           </AccordionItem>
 
           <AccordionItem question="How do I set up my first chore?">
@@ -92,8 +92,8 @@ export default function Help() {
           </AccordionItem>
 
           <AccordionItem question="Can I change how the app looks?">
-            <p className="mb-2">Yes — the theme toggle offers <strong>Light</strong>, <strong>Dark</strong>, and <strong>System</strong> (dark is the default).</p>
-            <p>Each kid also has their own accent color (set via <strong>Parent</strong> → <strong>Kids</strong> → <strong>Edit</strong>) that tints their cards, avatar ring, and progress bars.</p>
+            <p className="mb-2">Yes. Tap your initial (top left, or the bottom of the side menu) and pick <strong>Light</strong>, <strong>Dark</strong>, or <strong>Auto</strong>, which follows your device. Dark is the default.</p>
+            <p>Each kid also has their own color (<strong>Parent</strong> → <strong>Kids</strong> → <strong>Edit</strong>), the same on every device, for their ring, points, and progress bars.</p>
           </AccordionItem>
         </AccordionSection>
       </motion.div>
@@ -150,17 +150,18 @@ export default function Help() {
         <AccordionSection title="Approvals & Points" icon={<CheckCircle2 size={20} className="text-status-success" />}>
           <AccordionItem question="How do I approve a chore claim?">
             <ol className="list-decimal list-inside space-y-2">
-              <li>Go to <strong>Parent</strong> → <strong>Approve</strong> tab (it opens there by default)</li>
-              <li>You'll see all pending claims and reward requests</li>
-              <li>Tap ✓ to approve or ✗ to disapprove</li>
-              <li>Points are awarded immediately upon approval</li>
+              <li>Open <strong>Home</strong>. Everything waiting for you is at the top, under <strong>Needs you</strong></li>
+              <li>Tap ✓ to approve, or ✗ for "not yet", which puts a chore back on the kid's list</li>
+              <li>More than one chore waiting? <strong>Approve 2 chores</strong> (or however many) takes them all. Rewards are always one at a time</li>
+              <li>Tapped the wrong one? <strong>Undo</strong> stays on screen for five seconds</li>
             </ol>
+            <p className="mt-2">The same list is under <strong>Parent</strong> → <strong>Approve</strong>.</p>
           </AccordionItem>
 
           <AccordionItem question="How do daily bonuses and multipliers work?">
             <p className="mb-2">Two ways kids earn extra:</p>
             <ul className="list-disc list-inside space-y-1">
-              <li><strong>Daily completion bonus:</strong> finishing <strong>all</strong> of the day's chores earns a <strong>+10 point bonus</strong>, awarded automatically overnight. The Daily Progress bar shows how close they are.</li>
+              <li><strong>Daily completion bonus:</strong> finishing <strong>all</strong> of the day's chores earns a <strong>+10 point bonus</strong>, awarded automatically overnight. The ring on Home shows how close they are. It counts a chore as soon as the kid marks it done; the points wait for your approval.</li>
               <li><strong>Badge multipliers:</strong> the Monthly Master (30-day streak) and Legend (2,500 points) badges each permanently boost that kid's points by 10% on every chore.</li>
             </ul>
           </AccordionItem>
@@ -182,7 +183,7 @@ export default function Help() {
               <li>A <strong>streak freeze</strong> is used automatically (if the kid has one) and the streak survives</li>
               <li>Otherwise the streak counter resets to 0</li>
             </ul>
-            <p className="mt-2">Kids <strong>earn a streak freeze at every streak milestone from 7 days up</strong> (7, 14, 30, …) and can stockpile up to 3. The ❄️ count shows next to their streak.</p>
+            <p className="mt-2">Kids <strong>earn a streak freeze at every streak milestone from 7 days up</strong> (7, 14, 30, …) and can stockpile up to 3. The count shows on the kid's own page.</p>
           </AccordionItem>
         </AccordionSection>
       </motion.div>
@@ -198,7 +199,7 @@ export default function Help() {
               <li><strong>Goal Crusher / Legend:</strong> reach 1,000 / 2,500 lifetime points</li>
               <li><strong>Champion:</strong> redeem a first reward</li>
             </ul>
-            <p className="mt-2">Badges show on each kid's Home card (tap one for details), unlock with a full-screen celebration, and the rarest ones permanently boost the kid's point multiplier.</p>
+            <p className="mt-2">Badges show on the kid's own page (tap the kid on Home, then a badge for details), unlock with a full-screen celebration, and the rarest ones permanently boost the kid's point multiplier.</p>
           </AccordionItem>
 
           <AccordionItem question="How do challenges work?">
@@ -218,7 +219,7 @@ export default function Help() {
         <AccordionSection title="Allowance System" icon={<Wallet size={20} className="text-green-500" />}>
           <AccordionItem question="How do I set up allowance for my kid?">
             <ol className="list-decimal list-inside space-y-2">
-              <li>Go to the <strong>Allowance</strong> page and pick a kid (tabs at the top)</li>
+              <li>Go to <strong>Money</strong> and pick a kid (tabs at the top)</li>
               <li>Tap the <strong>gear icon</strong> to open Allowance Settings</li>
               <li>Set <strong>Points per dollar</strong> (default: 100 points = $1) and the <strong>minimum payout</strong></li>
             </ol>
@@ -227,7 +228,7 @@ export default function Help() {
           <AccordionItem question="How does point-to-dollar conversion work?" defaultOpen>
             <p className="mb-2">Kids can convert their points to real money:</p>
             <ol className="list-decimal list-inside space-y-2">
-              <li>Kid goes to the <strong>Allowance</strong> page</li>
+              <li>Kid goes to <strong>Money</strong></li>
               <li>Enters how many points to convert and sees the dollar equivalent</li>
               <li>Picks how they'd like it: Cash, Bank Transfer, or Gift Card</li>
               <li>Submits the request — <strong>points are deducted right away</strong></li>
@@ -238,7 +239,7 @@ export default function Help() {
 
           <AccordionItem question="How do I pay out (or cancel) a request?">
             <ol className="list-decimal list-inside space-y-2">
-              <li>Go to <strong>Allowance</strong> → <strong>Pending Approvals</strong></li>
+              <li>Go to <strong>Money</strong> → <strong>Pending Approvals</strong></li>
               <li>Hand over the money, then tap <strong>Mark Paid</strong> to record it</li>
               <li>Or tap <strong>Cancel</strong> — the points go straight back to the kid</li>
             </ol>
@@ -264,16 +265,17 @@ export default function Help() {
             <ol className="list-decimal list-inside space-y-2">
               <li>Kid goes to the <strong>Rewards</strong> page</li>
               <li>Browses available rewards</li>
-              <li>Taps <strong>Redeem</strong> on one they can afford</li>
-              <li>If approval is required, the request appears in Parent → Approve and points are held until you approve</li>
-              <li>Instant rewards deduct points immediately</li>
+              <li>Taps <strong>Get it</strong> on one they can afford, then <strong>Ask a parent</strong></li>
+              <li>The request shows up on your Home, and the points come off when you approve it</li>
+              <li>Rewards that need no approval take the points right away</li>
             </ol>
+            <p className="mt-2">Not enough points yet? <strong>Save</strong> turns the reward into a savings goal (up to three at a time).</p>
           </AccordionItem>
 
           <AccordionItem question="Can I require approval for reward redemptions?">
             <p className="mb-2">Yes — every reward has a <strong>Requires approval</strong> setting (on by default) in the add/edit form.</p>
             <ul className="list-disc list-inside space-y-1">
-              <li><strong>With approval:</strong> Request appears in Parent → Approve</li>
+              <li><strong>With approval:</strong> the request appears on Home and in Parent → Approve</li>
               <li><strong>Without approval:</strong> Points deducted immediately ("instant")</li>
             </ul>
             <p className="mt-2">Tip: Require approval for big rewards (toys, outings) but not small ones (extra screen time).</p>
@@ -286,7 +288,7 @@ export default function Help() {
         <AccordionSection title="Notifications" icon={<Bell size={20} className="text-primary-500" />}>
           <AccordionItem question="How do I turn on push notifications?">
             <ol className="list-decimal list-inside space-y-2">
-              <li>Open <strong>Notification Settings</strong> (the bell icon)</li>
+              <li>Tap your initial and choose <strong>Notification settings</strong></li>
               <li>Choose who this device belongs to: <strong>Parent</strong> (all notifications) or a specific kid (only theirs)</li>
               <li>Tap <strong>Enable Push Notifications</strong> and allow the browser prompt</li>
               <li>Use <strong>Send Test</strong> to confirm it works</li>
@@ -314,10 +316,10 @@ export default function Help() {
 
       {/* App Version + attribution */}
       <motion.div variants={prefersReducedMotion ? undefined : cardVariants} className="mt-8 text-center">
-        <p className="text-xs text-text-muted font-mono opacity-60">
+        <p className="text-xs text-text-muted font-mono">
           KidsChores v{__APP_VERSION__}
         </p>
-        <p className="text-[11px] text-text-muted opacity-60 mt-1">
+        <p className="text-[11px] text-text-muted mt-1">
           Emoji artwork:{' '}
           <a
             href="https://github.com/jdecked/twemoji"

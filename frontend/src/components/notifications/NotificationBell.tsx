@@ -6,8 +6,8 @@
  * and the kid-journey e2e asserts a zero-403 sweep. Hooks can't be conditional,
  * so the parent data lives in an internal component that only mounts for parents.
  *
- * Parent branch: pending-approvals count badge (same ['approvals-count'] query
- * key + 30s poll as the Admin tab — React Query dedupes them) and a dropdown
+ * Parent branch: pending-approvals count badge (useNeedsYou, the same list Home and
+ * the Parent tab show, so an answer takes effect everywhere at once) and a dropdown
  * panel listing pending chore/reward claims by name (server-enriched — no
  * client-side joins) plus an allowance-payouts aggregate row. The badge total
  * deliberately equals the Admin "Approve" pill (payouts NOT included — they are
@@ -18,14 +18,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bell, ClipboardList, Gift, Settings, Wallet } from 'lucide-react';
-import { allowanceApi, approvalsApi } from '../../api/client';
-import { CountBadge } from '../AnimatedBadge';
+import { allowanceApi } from '../../api/client';
+import { useNeedsYou } from '../../hooks/useFamily';
 import { ReportProblemButton } from '../feedback/ReportProblemButton';
 import { VersionChip } from '../VersionChip';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
-const ICON_BUTTON_CLASSES =
-  'relative p-2 rounded-lg hover:bg-bg-accent text-text-muted hover:text-primary-500 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary-500/40';
+const ICON_BUTTON_CLASSES = 'kc-icb';
 
 function relativeTime(iso: string): string {
   const then = new Date(iso.endsWith('Z') || iso.includes('+') ? iso : `${iso}Z`).getTime();
@@ -37,23 +36,13 @@ function relativeTime(iso: string): string {
   return `${Math.round(hours / 24)}d ago`;
 }
 
-function ParentBell() {
+function ParentBell({ align }: { align: 'left' | 'right' }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
 
-  const { data: count } = useQuery({
-    queryKey: ['approvals-count'],
-    queryFn: () => approvalsApi.count().then(res => res.data),
-    refetchInterval: 30000,
-  });
-
-  const { data: pending } = useQuery({
-    queryKey: ['approvals'],
-    queryFn: () => approvalsApi.pending().then(res => res.data),
-    enabled: open,
-  });
+  const { chores: pendingChores, rewards: pendingRewards, total } = useNeedsYou();
 
   const { data: pendingPayouts = [] } = useQuery({
     queryKey: ['allowance-pending'],
@@ -78,9 +67,6 @@ function ParentBell() {
     };
   }, [open]);
 
-  const total = count?.total ?? 0;
-  const pendingChores = pending?.chores ?? [];
-  const pendingRewards = pending?.rewards ?? [];
   const goToApprovals = () => { setOpen(false); navigate('/admin'); };
 
   return (
@@ -94,10 +80,10 @@ function ParentBell() {
         onClick={() => setOpen(o => !o)}
         className={ICON_BUTTON_CLASSES}
       >
-        <Bell size={18} />
+        <Bell size={24} />
         {total > 0 && (
-          <span className="absolute -top-1 -right-1" data-testid="bell-badge">
-            <CountBadge count={total} variant="warning" className="!min-w-5 !h-5 !text-[10px]" />
+          <span className="absolute top-1 right-1 min-w-5 h-5 px-1 grid place-items-center rounded-full bg-accent-500 text-text-inverse text-xs font-extrabold" data-testid="bell-badge">
+            {total}
           </span>
         )}
       </button>
@@ -108,10 +94,8 @@ function ParentBell() {
             role="dialog"
             aria-label="Pending approvals"
             data-testid="bell-panel"
-            // -right offset on phones: the bell sits ~2 controls in from the
-            // viewport edge, so a right-0-anchored 320px panel clips off-screen
-            // left at 420px width. Shift it toward the edge on small screens.
-            className="card absolute -right-[4.5rem] sm:right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] max-h-96 overflow-y-auto z-50 p-3 shadow-xl"
+            // In the side rail the bell is at the left edge, so the panel opens to the right.
+            className={`card absolute ${align === 'left' ? 'left-0' : 'right-0'} top-full mt-2 w-80 max-w-[calc(100vw-2rem)] max-h-96 overflow-y-auto z-50 p-3 shadow-xl`}
             initial={prefersReducedMotion ? false : { opacity: 0, y: -8, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.97 }}
@@ -201,7 +185,7 @@ function ParentBell() {
   );
 }
 
-export function NotificationBell({ role }: { role: 'parent' | 'kid' }) {
+export function NotificationBell({ role, align = 'right' }: { role: 'parent' | 'kid'; align?: 'left' | 'right' }) {
   if (role === 'kid') {
     // Plain settings link — no queries mount in this branch (zero-403 invariant).
     return (
@@ -211,9 +195,9 @@ export function NotificationBell({ role }: { role: 'parent' | 'kid' }) {
         title="Notification settings"
         className={ICON_BUTTON_CLASSES}
       >
-        <Bell size={18} />
+        <Bell size={24} />
       </Link>
     );
   }
-  return <ParentBell />;
+  return <ParentBell align={align} />;
 }

@@ -14,28 +14,24 @@ vi.mock('../../../api/client', async (importOriginal) => {
   const mod = await importOriginal<typeof import('../../../api/client')>()
   return {
     ...mod,
-    approvalsApi: { ...mod.approvalsApi, count: vi.fn(), pending: vi.fn() },
+    approvalsApi: { ...mod.approvalsApi, pending: vi.fn() },
     allowanceApi: { ...mod.allowanceApi, getAllPending: vi.fn() },
   }
 })
 
 beforeEach(() => {
-  vi.mocked(approvalsApi.count).mockReset()
   vi.mocked(approvalsApi.pending).mockReset()
   vi.mocked(allowanceApi.getAllPending).mockReset()
 })
 
 function mockCounts(total: number) {
-  vi.mocked(approvalsApi.count).mockResolvedValue({
-    data: { chores: total, rewards: 0, total },
-  } as never)
   vi.mocked(approvalsApi.pending).mockResolvedValue({
     data: {
-      chores: total > 0 ? [{
-        id: 'cl1', kid_id: 'k1', chore_id: 'c1', status: 'claimed',
+      chores: Array.from({ length: total }, (_, i) => ({
+        id: `cl${i}`, kid_id: 'k1', chore_id: `c${i}`, status: 'claimed',
         points_awarded: null, claimed_at: '2026-07-27T12:00:00', approved_at: null,
         approved_by: null, kid_name: 'Ava', chore_name: 'Clean Room',
-      }] : [],
+      })),
       rewards: [],
     },
   } as never)
@@ -47,7 +43,6 @@ describe('NotificationBell (v0.17.0)', () => {
     render(<NotificationBell role="kid" />)
     expect(screen.getByLabelText('Notification settings')).toBeInTheDocument()
     expect(screen.queryByTestId('bell-button')).not.toBeInTheDocument()
-    expect(approvalsApi.count).not.toHaveBeenCalled()
     expect(approvalsApi.pending).not.toHaveBeenCalled()
   })
 
@@ -61,7 +56,7 @@ describe('NotificationBell (v0.17.0)', () => {
   it('parent role hides the badge at zero pending', async () => {
     mockCounts(0)
     render(<NotificationBell role="parent" />)
-    await waitFor(() => expect(approvalsApi.count).toHaveBeenCalled())
+    await waitFor(() => expect(approvalsApi.pending).toHaveBeenCalled())
     expect(screen.queryByTestId('bell-badge')).not.toBeInTheDocument()
   })
 

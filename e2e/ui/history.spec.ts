@@ -34,13 +34,14 @@ test.describe('History Page', () => {
   });
 
   test('should show kid selector when there are multiple kids', async ({ authenticatedPage: page, apiContext }) => {
-    // The kid selector (a "Select kid" tablist) only renders with 2+ kids.
+    // The kid selector only renders with 2+ kids.
     await apiContext.post('/api/kids', { data: TestData.kid.jack() });
     await page.reload();
 
-    await expect(page.getByRole('tablist', { name: /select kid/i })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Emma' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Jack' })).toBeVisible();
+    const picker = page.getByRole('group', { name: 'Select kid' });
+    await expect(picker.getByRole('button', { name: 'Emma' })).toBeVisible();
+    await picker.getByRole('button', { name: 'Jack' }).click();
+    await expect(page.getByRole('heading', { name: 'Jack', level: 1 })).toBeVisible();
   });
 
   test('should show view mode tabs', async ({ authenticatedPage: page }) => {
@@ -79,10 +80,11 @@ test.describe('History Page', () => {
     await expect(page.getByRole('button', { name: /Export/i })).toBeVisible();
   });
 
-  test('should navigate to history from bottom nav', async ({ authenticatedPage: page }) => {
+  test("tapping a kid on Home opens that kid's history", async ({ authenticatedPage: page }) => {
     await page.goto('/');
-    await page.getByTestId('nav-history').click();
-    await expect(page).toHaveURL('/history');
+    await page.getByTestId(`kid-card-${kidId}`).getByText('Emma').click();
+    await expect(page).toHaveURL(`/kids/${kidId}`);
+    await expect(page.getByRole('heading', { name: 'History & Stats' })).toBeVisible();
   });
 
   test('should show total chores count correctly', async ({ authenticatedPage: page }) => {

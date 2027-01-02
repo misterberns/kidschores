@@ -65,11 +65,18 @@ test.describe('Kid session journey', () => {
     const forbidden = collect403s(page);
     await authenticatePageAsKid(page, session);
 
-    for (const tab of ['Chores', 'Rewards', 'Allowance', 'History', 'Home']) {
+    for (const tab of ['Chores', 'Rewards', 'Money', 'Home']) {
       await page.getByRole('link', { name: tab, exact: true }).first().click();
       await page.waitForLoadState('networkidle');
       await expect(page.getByText('Access denied')).toHaveCount(0);
     }
+
+    // Their own history is in the account menu, and only ever their own
+    await page.getByTestId('account-button').click();
+    await page.getByRole('link', { name: 'My history and badges' }).click();
+    await expect(page).toHaveURL(new RegExp(`/kids/${session.kidId}$`));
+    await expect(page.getByRole('heading', { name: 'History & Stats' })).toBeVisible();
+    await expect(page.getByText(SIBLING_NAME)).toHaveCount(0);
 
     // /select-kid must bounce a kid session straight back (no picker, no loop)
     await page.goto(`${process.env.FRONTEND_URL || 'http://localhost:3103'}/select-kid`);
