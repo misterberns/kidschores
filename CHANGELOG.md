@@ -7,6 +7,8 @@ and version numbers follow the rules in [docs/RELEASE.md](docs/RELEASE.md#versio
 
 ## [Unreleased]
 
+## [1.0.1] - 2027-01-01
+
 ### Fixed
 - In the dark theme, "Sign In" and the other main buttons on the account pages
   had white text on bright cyan, which was hard to read. The same is fixed on
