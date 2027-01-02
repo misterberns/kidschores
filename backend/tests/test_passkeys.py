@@ -307,9 +307,10 @@ def test_removing_somebody_closes_their_sign_in(client, parent_token, second_par
     assert again.status_code == 200
 
 
-def test_a_parent_cannot_remove_themselves(client, parent_token):
-    me = client.get("/api/auth/me", headers=auth(parent_token)).json()
-    assert client.delete(f"/api/parents/{me['parent']['id']}", headers=auth(parent_token)).status_code == 400
+def test_a_parent_cannot_remove_themselves(client, person):
+    _, token = person
+    me = client.get("/api/auth/me", headers=auth(token)).json()
+    assert client.delete(f"/api/parents/{me['parent']['id']}", headers=auth(token)).status_code == 400
 
 
 def test_a_changed_pin_replaces_the_old_one(client, parent_token):
