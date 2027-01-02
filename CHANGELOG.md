@@ -7,6 +7,8 @@ and version numbers follow the rules in [docs/RELEASE.md](docs/RELEASE.md#versio
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-02
+
 ### Added
 - **Works without a connection.** Home, Chores and Rewards open and show what
   was saved last. A chore marked done is kept on the device and sent when the
