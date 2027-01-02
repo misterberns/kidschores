@@ -262,8 +262,6 @@ test.describe('Reward Lifecycle Workflow', () => {
     });
 
     // Complete 5 times
-    const choresResp = await apiContext.get('/api/chores');
-    const choreId = choresResp.json()[0]?.id;
     for (let i = 0; i < 5; i++) {
       const chores = await (await apiContext.get('/api/chores')).json();
       if (chores.length > 0) {
