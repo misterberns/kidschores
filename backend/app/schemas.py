@@ -83,11 +83,17 @@ class ParentCreate(ParentBase):
     pass
 
 
+class ParentUpdate(ParentBase):
+    # Needed to change a PIN that exists: that PIN, or the password of whoever is asking.
+    current_secret: Optional[str] = Field(None, max_length=200)
+
+
 class ParentResponse(BaseModel):
     id: str
     name: str
     associated_kids: List[str] = []
     enable_notifications: bool = True
+    has_pin: bool = False
     created_at: datetime
 
     class Config:

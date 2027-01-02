@@ -16,9 +16,9 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..deps import require_parent
 from ..models import Parent, ParentInvitation, User
-from ..security import verify_pin, hash_pin
+from ..security import verify_password, verify_pin, hash_pin
 from ..schemas import (
-    ParentCreate,
+    ParentUpdate,
     ParentResponse,
     ParentCreateWithInvite,
     ParentInvitationCreate,
@@ -54,6 +54,27 @@ def _hash_new_pin(data: dict) -> dict:
     """Store a new PIN only as a hash, in place of the old one. An empty one means "keep it"."""
     pin = data.pop("pin", None)
     return {**data, "pin": None, "pin_hash": hash_pin(pin)} if pin else data
+
+
+def _check_pin_attempts(parent_id: str) -> None:
+    now = time.time()
+    _pin_attempts[parent_id] = [t for t in _pin_attempts[parent_id] if now - t < PIN_RATE_WINDOW]
+    if len(_pin_attempts[parent_id]) >= PIN_RATE_LIMIT:
+        raise HTTPException(status_code=429, detail="Too many PIN attempts. Try again later.")
+
+
+def _check_may_change_pin(parent: Parent, me: User, secret: str) -> None:
+    """An unlocked phone must not be enough to replace a PIN: that PIN is what protects it."""
+    _check_pin_attempts(parent.id)
+    known = bool(secret) and (
+        (parent.pin_hash and verify_pin(secret, parent.pin_hash))
+        or (parent.pin and secrets.compare_digest(secret.encode(), parent.pin.encode()))
+        or (me.password_hash and verify_password(secret, me.password_hash))
+    )
+    if not known:
+        if secret:
+            _pin_attempts[parent.id].append(time.time())
+        raise HTTPException(status_code=400, detail="To change this PIN, enter the current PIN or your own password.")
 
 
 async def _create_invitation(
@@ -142,13 +163,15 @@ def get_parent(parent_id: str, db: Session = Depends(get_db), _admin: User = Dep
 
 
 @router.put("/{parent_id}", response_model=ParentResponse)
-def update_parent(parent_id: str, parent_update: ParentCreate, db: Session = Depends(get_db), _admin: User = Depends(require_parent)):
+def update_parent(parent_id: str, parent_update: ParentUpdate, db: Session = Depends(get_db), me: User = Depends(require_parent)):
     """Update parent."""
     parent = db.query(Parent).filter(Parent.id == parent_id).first()
     if not parent:
         raise HTTPException(status_code=404, detail="Parent not found")
 
-    update_data = _hash_new_pin(parent_update.model_dump(exclude_unset=True))
+    if parent_update.pin and parent.has_pin:
+        _check_may_change_pin(parent, me, parent_update.current_secret or "")
+    update_data = _hash_new_pin(parent_update.model_dump(exclude_unset=True, exclude={"current_secret"}))
     for field, value in update_data.items():
         setattr(parent, field, value)
 
@@ -176,13 +199,7 @@ def delete_parent(parent_id: str, db: Session = Depends(get_db), me: User = Depe
 @router.post("/{parent_id}/verify-pin")
 def verify_pin_endpoint(parent_id: str, request: VerifyPinRequest, db: Session = Depends(get_db), _user: User = Depends(require_parent)):
     """Verify parent PIN for approval actions."""
-    # Rate limiting
-    now = time.time()
-    attempts = _pin_attempts[parent_id]
-    # Prune old attempts outside the window
-    _pin_attempts[parent_id] = [t for t in attempts if now - t < PIN_RATE_WINDOW]
-    if len(_pin_attempts[parent_id]) >= PIN_RATE_LIMIT:
-        raise HTTPException(status_code=429, detail="Too many PIN attempts. Try again later.")
+    _check_pin_attempts(parent_id)
 
     parent = db.query(Parent).filter(Parent.id == parent_id).first()
     if not parent:
@@ -204,7 +221,7 @@ def verify_pin_endpoint(parent_id: str, request: VerifyPinRequest, db: Session =
         return {"valid": True, "message": "PIN verified"}
 
     # Record failed attempt
-    _pin_attempts[parent_id].append(now)
+    _pin_attempts[parent_id].append(time.time())
     raise HTTPException(status_code=401, detail="Invalid PIN")
 
 

@@ -7,6 +7,18 @@ and version numbers follow the rules in [docs/RELEASE.md](docs/RELEASE.md#versio
 
 ## [Unreleased]
 
+### Added
+- **Sign-up by invitation only.** Set `ALLOW_SIGNUP=false` and only people with
+  an invitation can make an account, with a password or with Google. The first
+  account on a new server always works. Sign-up stays open unless you set this.
+
+### Changed
+- Changing a parent's PIN asks for the current PIN, or for your own password.
+
+### Fixed
+- The list of parents said "No PIN" for everybody, also for parents with a PIN.
+- Screen readers now name the fields in the forms under Admin.
+
 ## [1.1.0] - 2027-01-02
 
 ### Added

@@ -318,7 +318,10 @@ def test_a_changed_pin_replaces_the_old_one(client, parent_token):
     url = f"/api/parents/{made['id']}"
     verify = lambda pin: client.post(f"{url}/verify-pin", headers=auth(parent_token), json={"pin": pin}).status_code  # noqa: E731
     assert verify("1111") == 200
-    assert client.put(url, headers=auth(parent_token), json={"name": "Pin", "pin": "2222"}).status_code == 200
+    change = lambda secret: client.put(  # noqa: E731
+        url, headers=auth(parent_token), json={"name": "Pin", "pin": "2222", "current_secret": secret}
+    ).status_code
+    assert [change(""), change("9999"), change("1111")] == [400, 400, 200]
     assert (verify("1111"), verify("2222")) == (401, 200)
     assert client.put(url, headers=auth(parent_token), json={"name": "Renamed"}).status_code == 200
     assert verify("2222") == 200

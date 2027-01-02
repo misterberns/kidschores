@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Mail, Lock, User, UserPlus, AlertCircle, CheckCircle } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
+import { useSignupOpen } from '../auth/useSignupOpen';
 import { Logo } from '../components/Logo';
 import { getApiErrorMessage } from '../utils/errorMessage';
 import { isEmbedded } from '../utils/embedded';
@@ -25,6 +26,7 @@ export function Register() {
   };
   const { register } = useAuth();
   const navigate = useNavigate();
+  const signupOpen = useSignupOpen();
 
   // Password validation
   const passwordChecks = [
@@ -64,6 +66,17 @@ export function Register() {
       setIsLoading(false);
     }
   };
+
+  if (!signupOpen) {
+    return (
+      <div className="min-h-[100dvh] flex flex-col items-center justify-center p-4 bg-bg-base text-center">
+        <Logo variant="stacked" size={200} />
+        <h1 className="mt-6 text-xl font-bold text-text-primary">New accounts are by invitation only</h1>
+        <p className="mt-2 max-w-sm text-text-secondary">Ask a parent in your family to invite you. The invitation comes by email.</p>
+        <Link to="/login" className="btn btn-primary mt-6">Back to sign in</Link>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[100dvh] flex flex-col items-center justify-center p-4 bg-bg-base">

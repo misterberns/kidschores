@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     # https://chores.example.com. A passkey belongs to an address. Unset = off.
     passkey_origin: Optional[str] = None
 
+    # May anybody who can open the app create a parent account? The very first account can
+    # always be made, and invitations keep working either way.
+    allow_signup: bool = True
+
     # CORS Origins (comma-separated list or "*")
     cors_origins: str = "http://localhost:3103"
 

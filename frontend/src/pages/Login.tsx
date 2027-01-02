@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { goToGoogle } from '../auth/google';
 import { offerPasskey } from '../auth/passkeyOffer';
 import { usePasskeysWorkHere } from '../auth/usePasskeys';
+import { useSignupOpen } from '../auth/useSignupOpen';
 import { Logo } from '../components/Logo';
 import { ThemeToggle } from '../theme/ThemeToggle';
 import { getApiErrorMessage } from '../utils/errorMessage';
@@ -20,6 +21,7 @@ export function Login() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [isLoading, setIsLoading] = useState(false);
+  const signupOpen = useSignupOpen();
   const { login, loginWithPasskey } = useAuth();
   const passkeys = usePasskeysWorkHere();
   const navigate = useNavigate();
@@ -298,14 +300,20 @@ export function Login() {
 
         {/* Register Link */}
         <p className="text-center mt-6 text-text-muted">
-          Don't have an account?{' '}
-          <Link
-            to="/register"
-            style={{ color: 'var(--primary-500)' }}
-            className="hover:opacity-80 font-medium"
-          >
-            Sign up
-          </Link>
+          {signupOpen ? (
+            <>
+              Don't have an account?{' '}
+              <Link
+                to="/register"
+                style={{ color: 'var(--primary-500)' }}
+                className="hover:opacity-80 font-medium"
+              >
+                Sign up
+              </Link>
+            </>
+          ) : (
+            'No account yet? Ask a parent in your family to invite you.'
+          )}
         </p>
 
         {/* Kiosk pairing (v0.18.2): a shared tablet is set up with a parent's code, never a sign-in.
