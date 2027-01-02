@@ -1,5 +1,7 @@
 import { test as base, Page, APIRequestContext } from '@playwright/test';
 
+import { liveUpdatesOff } from './live';
+
 // API URL - use environment variable or localhost default
 const API_URL = process.env.API_URL || 'http://localhost:3103';
 
@@ -71,6 +73,7 @@ async function setAuthInBrowser(
   page: Page,
   tokens: { accessToken: string; refreshToken: string }
 ): Promise<void> {
+  await liveUpdatesOff(page);
   // Navigate to the app first to set cookies on the right origin
   await page.goto('/login');
 

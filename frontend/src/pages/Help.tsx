@@ -91,6 +91,23 @@ export default function Help() {
             <p>On a shared device, the profile picker chooses whose view to show. A kid with a linked Google email can sign in on their own device and only sees their own stuff.</p>
           </AccordionItem>
 
+          <AccordionItem question="Does the app work without a connection?">
+            <p>
+              Home, Chores and Rewards show what was saved last, and kids can still mark chores done. Those are sent as
+              soon as the app is open and back online. Approving, rewards and settings need a connection.
+            </p>
+            <p className="mt-2">
+              A chore only counts for the day it was done. If the device comes back online later than that, the app tells
+              you it was not sent, and a parent can add the points.
+            </p>
+          </AccordionItem>
+          <AccordionItem question="Can I sign in with my fingerprint or face?">
+            <p>
+              Yes, if it is turned on for your server. Open the account menu and choose{' '}
+              <strong>Fingerprint or face sign-in</strong>, enter your password, and follow your device. Do this once on
+              each device. Your password keeps working, and resetting it removes all devices.
+            </p>
+          </AccordionItem>
           <AccordionItem question="Can I change how the app looks?">
             <p className="mb-2">Yes. Tap your initial (top left, or the bottom of the side menu) and pick <strong>Light</strong>, <strong>Dark</strong>, or <strong>Auto</strong>, which follows your device. Dark is the default.</p>
             <p>Each kid also has their own color (<strong>Parent</strong> → <strong>Kids</strong> → <strong>Edit</strong>), the same on every device, for their ring, points, and progress bars.</p>

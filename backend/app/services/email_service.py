@@ -538,6 +538,36 @@ KidsChores
 """
         return await self.send_email(to_email, subject, html_content, text_content)
 
+    async def send_passkey_added_email(self, to_email: str, display_name: str, device_name: str) -> bool:
+        """Tell the account's owner that a device can now sign in without the password."""
+        if not self.is_configured():
+            return False
+        subject = "[KidsChores] Fingerprint or Face Sign-in Was Added"
+        body = (
+            _h2("A device was added")
+            + _p(f"Hi {html.escape(display_name)},")
+            + _p(f"{html.escape(device_name)} can now sign in to your KidsChores account "
+                 "with a fingerprint, a face or its screen lock.")
+            + _note_box(
+                "Wasn't you?",
+                "Open the account menu, choose Fingerprint or face sign-in and remove the device. "
+                "Then change your password.",
+                BRAND_DANGER,
+            )
+        )
+        text_content = f"""Hi {display_name},
+
+{device_name} can now sign in to your KidsChores account with a fingerprint, a face or its screen lock.
+
+Wasn't you?
+Open the account menu, choose Fingerprint or face sign-in and remove the device. Then change your password.
+
+--
+KidsChores
+"""
+        html_content = self._branded_wrapper(body, preheader="A device was added to your KidsChores account")
+        return await self.send_email(to_email, subject, html_content, text_content)
+
     async def send_reward_redeemed_email(
         self,
         to_email: str,

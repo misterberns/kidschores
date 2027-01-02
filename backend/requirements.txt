@@ -12,6 +12,7 @@ python-multipart~=0.0.37
 # Authentication
 pyjwt~=2.15  # replaced unmaintained python-jose (CVE-2024-33663/33664)
 bcrypt~=5.0.0  # used directly; passlib removed (was an unused leftover)
+webauthn~=3.1  # passkeys: official Duo Labs library
 
 # Observability (dormant unless SENTRY_DSN is set)
 sentry-sdk[fastapi]~=2.75

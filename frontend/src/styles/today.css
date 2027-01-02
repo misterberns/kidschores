@@ -129,15 +129,17 @@
 
   .kc-sq { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; transition: transform 0.15s; }
   .kc-sq:active { transform: scale(0.94); }
+  .kc-sq:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
   .kc-sq.is-yes { background: var(--status-approved-border); color: #04140d; }
   .kc-sq.is-no { border: 1px solid var(--border-color); color: var(--text-secondary); }
-  .kc-sq.is-no:hover { background: var(--bg-accent); }
+  .kc-sq.is-no:not(:disabled):hover { background: var(--bg-accent); }
 
   .kc-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px;
     border-radius: 12px; background: var(--primary-500); color: var(--text-inverse); font-weight: 700;
   }
-  .kc-btn:hover { background: var(--primary-600); }
+  .kc-btn:not(:disabled):hover { background: var(--primary-600); }
+  .kc-btn:not(.is-quiet):disabled { opacity: 0.5; cursor: not-allowed; }
   .kc-btn.is-wide { width: 100%; }
   .kc-btn.is-quiet { background: var(--bg-accent); color: var(--text-primary); }
   .kc-btn.is-quiet:not(:disabled):hover { background: var(--border-color); }
@@ -150,6 +152,16 @@
   .kc-chip[aria-pressed='true'] { border-color: var(--kid-accent); box-shadow: inset 0 0 0 1px var(--kid-accent); }
   .kc-chip .kc-ring { width: 36px; height: 36px; }
   .kc-chip .kc-ring i { width: 30px; height: 30px; font-size: 14px; box-shadow: none; }
+
+  /* No connection, or a chore that could not be sent */
+  .kc-strip {
+    display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 14px; border-radius: 14px;
+    border: 1px solid var(--status-pending-border); background: var(--status-pending-bg); color: var(--status-pending-text);
+    font-size: 15px; line-height: 1.35;
+  }
+  .kc-strip svg { flex: none; }
+  .kc-strip span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .kc-strip button { min-width: 48px; min-height: 48px; font-weight: 700; }
 
   .kc-empty { padding: 48px 16px; text-align: center; color: var(--text-secondary); }
   .kc-empty button { min-height: 44px; font-weight: 600; color: var(--text-primary); }

@@ -1,11 +1,12 @@
 /** The small pieces Home, Chores and Rewards are built from (v1.0.0). */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Clock, Target, Volume2 } from 'lucide-react';
+import { Check, Clock, CloudUpload, Target, Volume2 } from 'lucide-react';
 import type { Kid } from '../../api/client';
 import type { Today, TodayRow } from '../../hooks/useFamily';
 import { claimChore } from '../../hooks/useFamily';
 import { useTheme } from '../../theme';
+import { deviceKind } from '../../utils/device';
 import { plural } from '../../utils/plural';
 import { DynamicIcon } from '../DynamicIcon';
 import { pickTopGoal, useGoals } from '../goals/GoalRing';
@@ -88,19 +89,25 @@ export function SpeakButton({ text, name, className = '' }: { text: string; name
   );
 }
 
+const CIRCLE = {
+  pending: { label: 'I did it', look: '', Icon: Check },
+  unsent: { label: 'Waiting to send', look: 'is-wait', Icon: CloudUpload },
+  claimed: { label: 'Waiting for a parent', look: 'is-wait', Icon: Clock },
+  approved: { label: 'Done', look: 'is-ok', Icon: Check },
+} as const;
+
 /** The circle: tap it when the chore is done. */
 export function DoneCircle({ chore, kidId, size = 22 }: { chore: TodayRow; kidId: string; size?: number }) {
-  const label =
-    chore.status === 'pending' ? 'I did it' : chore.status === 'claimed' ? 'Waiting for a parent' : 'Done';
+  const { label, look, Icon } = CIRCLE[chore.status];
   return (
     <button
       data-testid={chore.status === 'pending' ? `claim-btn-${chore.id}` : undefined}
-      className={`kc-tap ${chore.status === 'approved' ? 'is-ok' : chore.status === 'claimed' ? 'is-wait' : ''}`}
+      className={`kc-tap ${look}`}
       disabled={chore.status !== 'pending'}
       aria-label={`${label}: ${chore.name}`}
       onClick={() => claimChore(chore, kidId)}
     >
-      {chore.status === 'claimed' ? <Clock size={size} aria-hidden="true" /> : <Check size={size} aria-hidden="true" />}
+      <Icon size={size} aria-hidden="true" />
     </button>
   );
 }
@@ -134,8 +141,9 @@ export function ChoreRow({
         <b data-testid={`chore-name-${chore.id}`}>{chore.name}</b>
         <small>
           {chore.status === 'claimed' && 'Waiting · '}
+          {chore.status === 'unsent' && (compact ? 'Saved · ' : `Saved on this ${deviceKind()} · `)}
           <span data-testid={`chore-points-${chore.id}`}>{compact ? `+${worth}` : `+${plural(worth, 'point')}`}</span>
-          {detail && ` · ${detail}`}
+          {detail && chore.status !== 'unsent' && ` · ${detail}`}
         </small>
         {!compact && chore.description && <small className="kc-note">{chore.description}</small>}
       </div>
@@ -144,7 +152,7 @@ export function ChoreRow({
   );
 }
 
-const ORDER = { pending: 0, claimed: 1, approved: 2 };
+const ORDER = { pending: 0, unsent: 1, claimed: 2, approved: 3 };
 export const byStatus = (a: TodayRow, b: TodayRow) => ORDER[a.status] - ORDER[b.status];
 
 export function dayText({ done, total, isError }: Pick<Today, 'done' | 'total' | 'isError'>): string {

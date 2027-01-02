@@ -1,5 +1,8 @@
 /**
- * Service Worker for KidsChores Push Notifications
+ * Service worker: push notifications, and the app itself without a connection.
+ *
+ * Only the app's own files are kept here, never family data: nothing under /api is
+ * touched. What the pages showed last is saved by the app (src/offline/savedPages.ts).
  */
 
 // eslint-disable-next-line no-restricted-globals
@@ -66,8 +69,14 @@ sw.addEventListener('push', (event) => {
     ],
   };
 
+  // How many requests wait for a parent, on the app icon.
+  const number =
+    typeof data.waiting === 'number' && sw.navigator.setAppBadge
+      ? sw.navigator.setAppBadge(data.waiting).catch(() => {})
+      : undefined;
+
   event.waitUntil(
-    sw.registration.showNotification(data.title, options)
+    Promise.all([sw.registration.showNotification(data.title, options), number])
   );
 });
 
@@ -110,9 +119,63 @@ sw.addEventListener('notificationclose', (event) => {
   console.log('[SW] Notification closed:', event);
 });
 
-// Background sync (for offline capabilities - future enhancement)
-sw.addEventListener('sync', (event) => {
-  console.log('[SW] Background sync:', event.tag);
+// ---- the app without a connection ----
+
+const SAVED = 'kc-app';
+const SHELL = '/index.html';
+const EXTRAS = ['/logo-horizontal-light.png', '/logo-horizontal-dark.png', '/favicon.svg', '/icon-192.png', '/manifest.json'];
+
+/** The server answers an unknown address with the start page, so a file that is gone
+ *  arrives as HTML. That must never be kept under the file's name. */
+function isRealFile(response, path) {
+  const html = (response.headers.get('content-type') || '').includes('text/html');
+  return response.ok && !response.redirected && html === (path === SHELL);
+}
+
+/** Keep this version: its files first, the page that asks for them next, then drop older files. */
+async function saveApp() {
+  const cache = await caches.open(SAVED);
+  const list = await fetch('/offline-files.json', { cache: 'no-store' });
+  if (!list.ok) return;
+  const files = [...(await list.json()), ...EXTRAS];
+  const have = new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
+  const shell = await fetch(SHELL, { cache: 'no-store' });
+  if (!isRealFile(shell, SHELL)) return;
+  await Promise.all(
+    files.filter((f) => !have.has(f) || EXTRAS.includes(f)).map(async (f) => {
+      const response = await fetch(f);
+      if (!isRealFile(response, f)) throw new Error(`Not available: ${f}`);
+      await cache.put(f, response);
+    })
+  );
+  await cache.put(SHELL, shell);
+  await Promise.all([...have].filter((f) => f !== SHELL && !files.includes(f)).map((f) => cache.delete(f)));
+}
+
+/** The newest page when the server answers; the saved one when it doesn't, or is slow. */
+async function openPage(request) {
+  const saved = await caches.match(SHELL, { cacheName: SAVED });
+  const live = fetch(request);
+  if (!saved) return live;
+  live.catch(() => {});
+  const slow = new Promise((resolve) => setTimeout(resolve, 4000, saved));
+  return Promise.race([live, slow]).catch(() => saved);
+}
+
+sw.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== sw.location.origin || url.pathname.startsWith('/api')) return;
+  if (request.mode === 'navigate') {
+    event.respondWith(openPage(request));
+  } else if (url.pathname.startsWith('/assets/')) {
+    // The name changes with the content, so a saved one is always right.
+    event.respondWith(caches.match(request, { cacheName: SAVED }).then((saved) => saved || fetch(request)));
+  } else if (EXTRAS.includes(url.pathname)) {
+    event.respondWith(
+      fetch(request).catch(async () => (await caches.match(request, { cacheName: SAVED })) || Response.error())
+    );
+  }
 });
 
 // Message event - for communication with main thread
@@ -121,5 +184,8 @@ sw.addEventListener('message', (event) => {
 
   if (event.data.type === 'SKIP_WAITING') {
     sw.skipWaiting();
+  }
+  if (event.data.type === 'SAVE_APP') {
+    event.waitUntil(saveApp().catch((e) => console.warn('[SW] Not saved for offline use:', e)));
   }
 });

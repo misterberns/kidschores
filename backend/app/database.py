@@ -2,6 +2,7 @@
 import os
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import NullPool
 
 from .models import Base
 
@@ -14,7 +15,11 @@ SQLALCHEMY_DATABASE_URL = f"sqlite:///{DATABASE_PATH}"
 
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False}  # Needed for SQLite
+    connect_args={"check_same_thread": False},  # Needed for SQLite
+    # A connection per request, never a queue for one. With the default (15 at most),
+    # a few devices reloading together waited for each other until everything timed out
+    # after 30 seconds. Opening a local file costs next to nothing.
+    poolclass=NullPool,
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -57,6 +62,9 @@ def ensure_columns():
             conn.execute(text(
                 "ALTER TABLE kids ADD COLUMN picture_mode BOOLEAN NOT NULL DEFAULT 0"
             ))
+        claim_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(chore_claims)"))]
+        if "tap_id" not in claim_cols:
+            conn.execute(text("ALTER TABLE chore_claims ADD COLUMN tap_id VARCHAR(36)"))
         conn.commit()
 
 
@@ -67,6 +75,7 @@ def ensure_indexes():
         "CREATE INDEX IF NOT EXISTS ix_chore_claims_kid_id ON chore_claims (kid_id)",
         "CREATE INDEX IF NOT EXISTS ix_chore_claims_chore_id ON chore_claims (chore_id)",
         "CREATE INDEX IF NOT EXISTS ix_chore_claims_claimed_at ON chore_claims (claimed_at)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_chore_claims_tap_id ON chore_claims (tap_id)",
         "CREATE INDEX IF NOT EXISTS ix_reward_claims_status ON reward_claims (status)",
         "CREATE INDEX IF NOT EXISTS ix_reward_claims_kid_id ON reward_claims (kid_id)",
         "CREATE INDEX IF NOT EXISTS ix_allowance_payouts_kid_id ON allowance_payouts (kid_id)",

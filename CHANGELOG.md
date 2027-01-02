@@ -7,6 +7,30 @@ and version numbers follow the rules in [docs/RELEASE.md](docs/RELEASE.md#versio
 
 ## [Unreleased]
 
+### Added
+- **Works without a connection.** Home, Chores and Rewards open and show what
+  was saved last. A chore marked done is kept on the device and sent when the
+  connection is back. If that is after the day is over, the app says so instead
+  of counting it for the wrong day. Approving, rewards and settings still need a
+  connection. Signing out deletes the saved pages.
+- **Live updates.** What somebody does on one device shows on the others within
+  seconds. On an installed app, the icon shows how many requests wait for a
+  parent (some Android phones show only a dot).
+- **Sign in with a fingerprint or face.** Off until the server's address is set
+  in `PASSKEY_ORIGIN` (see the README). Each person adds their own devices under
+  Account, after entering their password. A password reset removes them all.
+
+### Fixed
+- Many requests at the same moment, for example several devices opening the app
+  together, could block the server for 30 seconds or more.
+- A server restart no longer signs people out who open the app at that moment.
+- Removing a kid or a parent now also closes their sign-in. Before, an account
+  kept working after its person was removed, and a removed kid's account was
+  treated as a parent's. Parents can no longer remove themselves by accident.
+- A changed parent PIN replaces the old one at once. Before, the old PIN kept
+  working as well.
+- Two faint status lines on the Notifications page are readable in both themes.
+
 ## [1.0.1] - 2027-01-01
 
 ### Fixed

@@ -32,7 +32,7 @@ beforeEach(() => {
 afterEach(async () => {
   flushPending()
   await settle()
-  expect(getPendingState()).toEqual({ batches: [], undo: null })
+  expect(getPendingState()).toMatchObject({ batches: [], undo: null, unsent: [] })
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -44,7 +44,7 @@ describe('pending actions', () => {
     await vi.advanceTimersByTimeAsync(UNDO_MS - 1)
     expect(choresApi.claim).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1)
-    expect(choresApi.claim).toHaveBeenCalledExactlyOnceWith('dishes', 'ava')
+    expect(choresApi.claim).toHaveBeenCalledExactlyOnceWith('dishes', 'ava', { tap_id: expect.any(String) })
   })
 
   it('undo means the tap is never sent', async () => {
@@ -59,7 +59,7 @@ describe('pending actions', () => {
     claim('dishes')
     claim('trash')
     await settle()
-    expect(choresApi.claim).toHaveBeenCalledExactlyOnceWith('dishes', 'ava')
+    expect(choresApi.claim).toHaveBeenCalledExactlyOnceWith('dishes', 'ava', { tap_id: expect.any(String) })
     undoLast()
     await vi.advanceTimersByTimeAsync(UNDO_MS * 2)
     expect(choresApi.claim).toHaveBeenCalledTimes(1)
@@ -129,7 +129,8 @@ describe('pending actions', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1)
       const [url, init] = fetchMock.mock.calls[0]
       expect(url).toMatch(/\/chores\/dishes\/claim$/)
-      expect(init).toMatchObject({ method: 'POST', keepalive: true, body: '{"kid_id":"ava"}' })
+      expect(init).toMatchObject({ method: 'POST', keepalive: true })
+      expect(JSON.parse(init.body)).toEqual({ kid_id: 'ava', tap_id: expect.any(String) })
       expect(init.headers.Authorization).toBe('Bearer tok')
       expect(choresApi.claim).not.toHaveBeenCalled()
     })
@@ -137,7 +138,7 @@ describe('pending actions', () => {
     it('retries the normal way when the session had expired', async () => {
       leave(401)
       await settle()
-      expect(choresApi.claim).toHaveBeenCalledExactlyOnceWith('dishes', 'ava')
+      expect(choresApi.claim).toHaveBeenCalledExactlyOnceWith('dishes', 'ava', { tap_id: expect.any(String) })
     })
 
     it('does not retry a refusal', async () => {

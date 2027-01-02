@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { toast } from 'sonner';
+import { checkConnection } from '../offline/connection';
 
 export const API_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -10,15 +11,29 @@ export const api = axios.create({
   },
 });
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** The caller deals with a lost connection itself: no general message. */
+    quiet?: boolean;
+    /** Set once a request has been repeated with a refreshed session. */
+    _retry?: boolean;
+  }
+}
+
 // Global error interceptor — auto-toast for network/server errors
 // 401 is NOT toasted here (AuthContext handles token refresh)
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (!error.response) {
-      toast.error('Connection error', {
-        description: 'Could not reach the server. Check your connection.',
-      });
+      checkConnection();
+      // Reading again happens by itself, and the page says so when there is no
+      // connection. Something the person asked for deserves its own answer.
+      if (error.config?.method !== 'get' && !error.config?.quiet) {
+        toast.error('Connection error', {
+          description: 'Could not reach the server. Check your connection.',
+        });
+      }
     } else if (error.response.status === 403) {
       toast.error('Access denied', {
         description: "You don't have permission for this action.",
@@ -183,8 +198,9 @@ export const choresApi = {
   delete: (id: string) => api.delete(`/chores/${id}`),
   forKid: (kidId: string) => api.get<Chore[]>(`/chores/kid/${kidId}`),
   todayForKid: (kidId: string) => api.get<TodaysChore[]>(`/chores/today/${kidId}`),
-  claim: (choreId: string, kidId: string) =>
-    api.post(`/chores/${choreId}/claim`, { kid_id: kidId }),
+  /** Quiet: a tap that gets no answer is kept and sent later (pending/pendingActions.ts). */
+  claim: (choreId: string, kidId: string, tap?: { tap_id?: string; seconds_ago?: number }) =>
+    api.post(`/chores/${choreId}/claim`, { kid_id: kidId, ...tap }, { quiet: true }),
 };
 
 export const rewardsApi = {

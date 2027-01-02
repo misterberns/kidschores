@@ -5,9 +5,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Bell, ChartNoAxesColumn, CircleHelp, ClipboardList, Gift, House, LogOut, Monitor, Moon, Sun, Users, Wallet,
+  Bell, ChartNoAxesColumn, CircleHelp, ClipboardList, Fingerprint, Gift, House, LogOut, Monitor, Moon, Sun, Users, Wallet,
 } from 'lucide-react';
 import { useAuth } from '../../auth';
+import { usePasskeysWorkHere } from '../../auth/usePasskeys';
+import { OfflineStrip } from '../../offline/OfflineStrip';
 import { useIsWide } from '../../hooks/useMediaQuery';
 import { useTheme, type ThemeMode } from '../../theme';
 import { Logo } from '../Logo';
@@ -49,6 +51,7 @@ function AccountMenu({ wide = false }: { wide?: boolean }) {
   const button = useRef<HTMLButtonElement>(null);
   const { user, role, kidId, logout } = useAuth();
   const { mode, setMode } = useTheme();
+  const passkeys = usePasskeysWorkHere();
   const who = useWho();
   const close = () => setOpen(false);
 
@@ -110,6 +113,11 @@ function AccountMenu({ wide = false }: { wide?: boolean }) {
           <Link to="/notifications" onClick={close}>
             <Bell size={20} aria-hidden="true" /> Notification settings
           </Link>
+          {passkeys && (
+            <Link to="/passkeys" onClick={close}>
+              <Fingerprint size={20} aria-hidden="true" /> Fingerprint or face sign-in
+            </Link>
+          )}
           <Link to="/help" onClick={close}>
             <CircleHelp size={20} aria-hidden="true" /> Help
           </Link>
@@ -216,7 +224,10 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className={`kc-app ${wide ? 'is-wide' : ''}`}>
       {wide && <SideRail />}
-      <main className="kc-main">{children}</main>
+      <main className="kc-main">
+        <OfflineStrip />
+        {children}
+      </main>
       {!wide && <BottomTabs />}
     </div>
   );

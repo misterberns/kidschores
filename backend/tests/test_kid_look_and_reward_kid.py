@@ -83,6 +83,8 @@ def test_columns_are_added_to_an_older_database(tmp_path, monkeypatch):
         "CREATE TABLE users (id TEXT, token_version INTEGER);"
         "CREATE TABLE kids (id TEXT, name TEXT);"
         "INSERT INTO kids VALUES ('k1', 'Ava');"
+        "CREATE TABLE chore_claims (id TEXT);"
+        "INSERT INTO chore_claims VALUES ('c1');"
     )
     con.close()
     engine = create_engine(f"sqlite:///{path}")
@@ -92,6 +94,7 @@ def test_columns_are_added_to_an_older_database(tmp_path, monkeypatch):
     engine.dispose()
     con = sqlite3.connect(path)
     assert con.execute("SELECT color, picture_mode FROM kids").fetchall() == [(None, 0)]
+    assert con.execute("SELECT tap_id FROM chore_claims").fetchall() == [(None,)]
     con.close()
 
 

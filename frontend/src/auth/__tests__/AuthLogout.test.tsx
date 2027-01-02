@@ -81,9 +81,7 @@ describe('logout server-side revocation (v0.15.0)', () => {
     })
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/auth/logout', {
-        refresh_token: 'stored-refresh',
-      })
+      expect(api.post).toHaveBeenCalledWith('/auth/logout', { refresh_token: 'stored-refresh' }, { quiet: true })
     })
     expect(localStorage.getItem('kc_access_token')).toBeNull()
     expect(localStorage.getItem('kc_refresh_token')).toBeNull()
@@ -111,6 +109,6 @@ describe('logout server-side revocation (v0.15.0)', () => {
       await userEvent.click(screen.getByTestId('probe-logout'))
     })
 
-    expect(api.post).not.toHaveBeenCalledWith('/auth/logout', expect.anything())
+    expect(vi.mocked(api.post).mock.calls.map(([url]) => url)).not.toContain('/auth/logout')
   })
 })

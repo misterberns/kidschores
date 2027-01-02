@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react';
+import { Fragment, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { MotionConfig } from 'framer-motion';
@@ -9,6 +9,9 @@ import { ThemeProvider, useTheme } from './theme';
 import { kidsApi } from './api/client';
 import { getKioskToken } from './kiosk/kioskClient';
 import { bindPendingActions } from './pending/pendingActions';
+import { useOffline } from './offline/connection';
+import { bindSavedPages } from './offline/savedPages';
+import { LiveUpdates } from './live/LiveUpdates';
 import { UndoBar } from './pending/UndoBar';
 import { PlainHeader, Shell } from './components/shell/Shell';
 import { PageTransition } from './components/shell/transitions';
@@ -31,6 +34,7 @@ const AcceptInvitation = lazyWithRetry(() => import('./pages/AcceptInvitation').
 const GoogleCallback = lazyWithRetry(() => import('./pages/GoogleCallback').then(m => ({ default: m.GoogleCallback })));
 const SelectKid = lazyWithRetry(() => import('./pages/SelectKid').then(m => ({ default: m.SelectKid })));
 const NotificationSettings = lazyWithRetry(() => import('./pages/NotificationSettings'));
+const Passkeys = lazyWithRetry(() => import('./pages/Passkeys').then(m => ({ default: m.Passkeys })));
 const Allowance = lazyWithRetry(() => import('./pages/Allowance').then(m => ({ default: m.Allowance })));
 const KidPage = lazyWithRetry(() => import('./pages/KidPage').then(m => ({ default: m.KidPage })));
 const Help = lazyWithRetry(() => import('./pages/Help'));
@@ -49,9 +53,24 @@ function PageSpinner() {
 
 const queryClient = createQueryClient();
 bindPendingActions(queryClient);
+bindSavedPages(queryClient);
 
 /** These pages bring their own header; the rest get a plain bar on a phone. */
 const OWN_HEADER = ['/', '/chores', '/rewards'];
+
+/** These can be read from what was saved (offline/savedPages.ts). */
+const WORKS_OFFLINE = ['/', '/chores', '/rewards', '/help'];
+
+/** Opened without a connection, the other pages would only be empty. One that is already
+ *  open stays as it is, with whatever was being typed. */
+function NeedsConnection({ children }: { children: ReactNode }) {
+  const offline = useOffline();
+  const [openedOffline] = useState(offline);
+  if (openedOffline && offline) {
+    return <p className="kc-empty" data-testid="needs-connection">This page needs a connection. It opens as soon as you're back online.</p>;
+  }
+  return children;
+}
 
 function AppPages() {
   const location = useLocation();
@@ -59,12 +78,14 @@ function AppPages() {
   const { role } = useAuth();
   // Going from one kid to another is the same page with other numbers.
   const page = pathname.startsWith('/kids/') ? '/kids' : pathname;
+  const Page = WORKS_OFFLINE.includes(page) ? Fragment : NeedsConnection;
 
   return (
     <PageTransition page={page}>
       {!OWN_HEADER.includes(page) && page !== '/kids' && <PlainHeader />}
       {/* Inside the transition: a page that is still loading shows the spinner in place. */}
       <Suspense fallback={<PageSpinner />}>
+        <Page key={page}>
         <Routes location={location}>
           <Route path="/" element={<Home />} />
           <Route path="/chores" element={<Chores />} />
@@ -76,8 +97,10 @@ function AppPages() {
           {role === 'parent' && <Route path="/admin" element={<Admin />} />}
           {role === 'parent' && <Route path="/onboarding" element={<Onboarding />} />}
           <Route path="/notifications" element={<NotificationSettings />} />
+          <Route path="/passkeys" element={<Passkeys />} />
           <Route path="/help" element={<Help />} />
         </Routes>
+        </Page>
       </Suspense>
     </PageTransition>
   );
@@ -179,6 +202,7 @@ function AppContent() {
   return (
     <Shell>
       <FamilyColors />
+      <LiveUpdates />
       <AppPages />
     </Shell>
   );

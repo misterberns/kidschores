@@ -15,6 +15,27 @@ const DECORATION = /StreakCelebration/;
 const offenders = (path: string, source: string) =>
   source.split('\n').flatMap((line, i) => (WHITE.test(line) && !DARK_IN_BOTH.test(line) ? [`${path}:${i + 1}`] : []));
 
+// Words in a fixed yellow or green are too faint in one of the themes; use a --status-* color.
+const FIXED = /(?<![\w-])(?:[\w-]+:)*text-(?:yellow|green|amber|orange|lime|emerald)-\d+/;
+const ICON = /<[A-Z]\w*[^>]*\bsize=/;
+
+const faint = (path: string, source: string) =>
+  source.split('\n').flatMap((line, i) => (FIXED.test(line) && !ICON.test(line) ? [`${path}:${i + 1}`] : []));
+
+describe('text in status colors', () => {
+  it('finds the mistake it is looking for', () => {
+    expect(faint('x', '<div className="flex text-yellow-600 dark:text-yellow-400">')).toEqual(['x:1']);
+    expect(faint('x', '<Wallet size={20} className="text-green-500" />')).toEqual([]);
+  });
+
+  it('never uses a fixed yellow or green for words', () => {
+    const found = Object.entries(files)
+      .filter(([path]) => !DECORATION.test(path) && !path.includes('__tests__'))
+      .flatMap(([path, source]) => faint(path, source));
+    expect(found).toEqual([]);
+  });
+});
+
 describe('text on colored buttons', () => {
   it('finds the mistake it is looking for', () => {
     expect(Object.keys(files).length).toBeGreaterThan(50);

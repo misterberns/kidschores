@@ -67,7 +67,7 @@ export default function NotificationSettings() {
   const renderPermissionStatus = () => {
     if (!isSupported) {
       return (
-        <div className="flex items-center gap-2 text-yellow-600 dark:text-yellow-400">
+        <div className="flex items-center gap-2 text-[var(--status-pending-text)]">
           <AlertCircle size={20} />
           <span>Push notifications are not supported in this browser</span>
         </div>
@@ -85,7 +85,7 @@ export default function NotificationSettings() {
 
     if (permission === 'granted' && isSubscribed) {
       return (
-        <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+        <div className="flex items-center gap-2 text-[var(--status-approved-text)]">
           <Check size={20} />
           <span>Push notifications are enabled</span>
         </div>

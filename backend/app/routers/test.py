@@ -12,7 +12,7 @@ from ..models import (
     ChoreClaim, RewardClaim, Chore, Reward, Kid, Parent,
     ChoreCategory, AllowancePayout, AllowanceSettings,
     Badge, Bonus, Penalty, Challenge, DailyMultiplier, ScheduledJobLog,
-    PushSubscription, NotificationPreference, User,
+    PushSubscription, NotificationPreference, Passkey, User,
 )
 
 router = APIRouter()
@@ -55,6 +55,7 @@ def reset_database(db: Session = Depends(get_db), _admin: User = Depends(require
         # 3. Notifications (reference kids/users)
         db.query(PushSubscription).delete()
         db.query(NotificationPreference).delete()
+        db.query(Passkey).delete()
 
         # 4. Chores and rewards
         db.query(Chore).delete()

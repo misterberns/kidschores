@@ -12,6 +12,7 @@
  */
 import { Page } from '@playwright/test';
 import { getAuthApiContext } from './cached-auth';
+import { liveUpdatesOff } from './live';
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3103';
 
@@ -34,6 +35,7 @@ export async function createKidSession(playwright: any, kidId: string): Promise<
 
 /** Inject the kid session into the browser — the page then runs role='kid'. */
 export async function authenticatePageAsKid(page: Page, session: KidSession): Promise<void> {
+  await liveUpdatesOff(page);
   await page.goto(`${FRONTEND_URL}/login`);
   await page.evaluate((t) => {
     localStorage.setItem('kc_access_token', t);

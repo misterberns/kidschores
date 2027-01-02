@@ -2,17 +2,19 @@ import { useCallback, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import type { PendingChoreClaim } from '../../api/client';
 import { useDecide, useNeedsYou } from '../../hooks/useFamily';
+import { useOffline } from '../../offline/connection';
 import { plural } from '../../utils/plural';
 import { ConfettiBurst } from '../celebrations/Confetti';
 import { IconTile, MovingRow, Section } from './parts';
 
 function Answer({ what, testIds, onAnswer }: { what: string; testIds: [string, string]; onAnswer: (yes: boolean) => void }) {
+  const offline = useOffline();
   return (
     <>
-      <button className="kc-sq is-no" aria-label={`Not yet: ${what}`} title="Not yet" data-testid={testIds[1]} onClick={() => onAnswer(false)}>
+      <button className="kc-sq is-no" aria-label={`Not yet: ${what}`} title="Not yet" disabled={offline} data-testid={testIds[1]} onClick={() => onAnswer(false)}>
         <X size={22} aria-hidden="true" />
       </button>
-      <button className="kc-sq is-yes" aria-label={`Approve: ${what}`} title="Approve" data-testid={testIds[0]} onClick={() => onAnswer(true)}>
+      <button className="kc-sq is-yes" aria-label={`Approve: ${what}`} title="Approve" disabled={offline} data-testid={testIds[0]} onClick={() => onAnswer(true)}>
         <Check size={24} aria-hidden="true" />
       </button>
     </>
@@ -26,6 +28,7 @@ function Answer({ what, testIds, onAnswer }: { what: string; testIds: [string, s
 export function NeedsYou({ wide = false, caughtUp }: { wide?: boolean; caughtUp: React.ReactNode }) {
   const { chores, rewards, total, isLoading } = useNeedsYou();
   const d = useDecide();
+  const offline = useOffline();
   const [party, setParty] = useState(false);
   const endParty = useCallback(() => setParty(false), []);
 
@@ -42,7 +45,7 @@ export function NeedsYou({ wide = false, caughtUp }: { wide?: boolean; caughtUp:
       ) : (
         <>
           <Section title="Needs you" count={total}>
-            {chores.length > 1 && (
+            {chores.length > 1 && !offline && (
               <button onClick={() => answer(chores, true)} data-testid="approve-all-btn" className={wide ? 'kc-btn' : 'kc-link'}>
                 {wide && <Check size={20} aria-hidden="true" />}
                 Approve {chores.length} chores
@@ -56,7 +59,8 @@ export function NeedsYou({ wide = false, caughtUp }: { wide?: boolean; caughtUp:
                 <div className="kc-tx">
                   <b>{d.choreName(c)}</b>
                   <small>
-                    {d.kidName(c)} · +{plural(d.worth(c), 'point')}
+                    {d.kidName(c)}
+                    {d.choreOf(c) && ` · +${plural(d.worth(c), 'point')}`}
                   </small>
                 </div>
                 <Answer

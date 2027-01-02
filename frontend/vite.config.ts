@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // Stable vendor chunks (v0.15.1 code-split): app-code releases don't re-hash
@@ -21,9 +21,21 @@ function vendorChunk(id: string) {
   return undefined;
 }
 
+/** Lists the files the service worker keeps for use without a connection (public/sw.js). */
+function offlineFiles(): Plugin {
+  return {
+    name: 'offline-files',
+    generateBundle(_options, bundle) {
+      // Other alphabets come from the network when a name needs them.
+      const files = Object.keys(bundle).filter((f) => !/\.map$|-(cyrillic|greek|vietnamese)[-.]/.test(f) && f.startsWith('assets/'));
+      this.emitFile({ type: 'asset', fileName: 'offline-files.json', source: JSON.stringify(files.sort().map((f) => `/${f}`)) });
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), offlineFiles()],
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version),
   },

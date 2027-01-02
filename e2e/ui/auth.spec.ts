@@ -1,3 +1,4 @@
+import { liveUpdatesOff } from '../fixtures/live';
 import { test, expect, TEST_USER } from '../fixtures/test-database';
 import { LoginPage } from '../pages/LoginPage';
 import { RegisterPage } from '../pages/RegisterPage';
@@ -229,6 +230,7 @@ test.describe('Authentication Flow', () => {
       });
 
       // Set auth tokens fresh (without the "continue as parent" flow)
+      await liveUpdatesOff(page);
       await page.goto('/login');
       await page.evaluate((tokens) => {
         localStorage.setItem('kc_access_token', tokens.accessToken);

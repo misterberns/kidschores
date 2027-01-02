@@ -4,7 +4,7 @@ Extracted in v0.18.0 so the kiosk endpoints apply exactly the same "which chores
 are due today" and "may this kid claim it" rules as the main app, instead of a copy
 that drifts.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from fastapi import HTTPException
@@ -97,7 +97,27 @@ def todays_chores_for_kid(
     return result
 
 
-def claim_chore_for_kid(db: Session, chore_id: str, kid_id: str) -> Tuple[ChoreClaim, Kid, Chore]:
+def claim_for_tap(db: Session, tap_id: Optional[str], chore_id: str, kid_id: str) -> Optional[ChoreClaim]:
+    """The claim an earlier sending of the same tap already made."""
+    if not tap_id:
+        return None
+    return db.query(ChoreClaim).filter(
+        ChoreClaim.tap_id == tap_id, ChoreClaim.chore_id == chore_id, ChoreClaim.kid_id == kid_id
+    ).first()
+
+
+def refuse_past_day(seconds_ago: Optional[int]) -> None:
+    """A tap from an earlier day must not count for today."""
+    if seconds_ago is None:
+        return
+    tapped_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=seconds_ago)
+    if tapped_at < local_day_bounds_utc()[0].replace(tzinfo=None):
+        raise HTTPException(status_code=409, detail="That day is over")
+
+
+def claim_chore_for_kid(
+    db: Session, chore_id: str, kid_id: str, tap_id: Optional[str] = None
+) -> Tuple[ChoreClaim, Kid, Chore]:
     """Create a claim after the assignment and once-per-day checks. Commits.
 
     Raises HTTPException(404/400) exactly as the chores router always has. The
@@ -129,7 +149,7 @@ def claim_chore_for_kid(db: Session, chore_id: str, kid_id: str) -> Tuple[ChoreC
         if existing:
             raise HTTPException(status_code=400, detail="Chore already claimed today")
 
-    claim = ChoreClaim(kid_id=kid_id, chore_id=chore_id, status="claimed")
+    claim = ChoreClaim(kid_id=kid_id, chore_id=chore_id, status="claimed", tap_id=tap_id)
     db.add(claim)
     chore.last_claimed = datetime.now(timezone.utc)
     db.commit()
