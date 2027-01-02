@@ -7,6 +7,8 @@ and version numbers follow the rules in [docs/RELEASE.md](docs/RELEASE.md#versio
 
 ## [Unreleased]
 
+## [1.2.0] - 2027-01-02
+
 ### Added
 - **Sign-up by invitation only.** Set `ALLOW_SIGNUP=false` and only people with
   an invitation can make an account, with a password or with Google. The first
