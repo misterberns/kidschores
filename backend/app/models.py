@@ -236,6 +236,10 @@ class Parent(Base):
 
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
+    @property
+    def has_pin(self) -> bool:
+        return bool(self.pin_hash or self.pin)
+
     # Relationships
     user = relationship("User", back_populates="parent")
     invitation = relationship("ParentInvitation", back_populates="parent", uselist=False)

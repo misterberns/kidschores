@@ -172,9 +172,29 @@ def _token_payload(user: User, role: Optional[str] = None, kid_id: Optional[str]
 
 # --- Endpoints ---
 
+def _signup_open(db: Session) -> bool:
+    return settings.allow_signup or db.query(User).first() is None
+
+
+def _check_signup_open(db: Session) -> None:
+    if not _signup_open(db):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="New accounts are by invitation only. Ask a parent in your family to invite you.",
+        )
+
+
+@router.get("/signup")
+def signup(db: Session = Depends(get_db)):
+    """Whether the sign-in page should offer "Sign up"."""
+    return {"open": _signup_open(db)}
+
+
 @router.post("/register", response_model=TokenResponse)
 async def register(request: RegisterRequest, db: Session = Depends(get_db)):
     """Register a new user account."""
+    _check_signup_open(db)
+
     # Validate password strength
     if len(request.password) < 8:
         raise HTTPException(
@@ -452,6 +472,7 @@ async def google_auth(request: GoogleAuthRequest, db: Session = Depends(get_db))
             user.oauth_id = google_id
             user.avatar_url = picture
         else:
+            _check_signup_open(db)
             # Create new user
             user = User(
                 email=email,

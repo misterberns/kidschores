@@ -167,6 +167,9 @@ export interface Parent {
   // Write-only: `pin` is sent on create/update but is NEVER returned by the API
   // (ParentResponse omits it), so it is always undefined on reads. Do not render it.
   pin?: string;
+  /** Write-only too: the current PIN or your password, needed to change a PIN. */
+  current_secret?: string;
+  has_pin?: boolean;
   associated_kids: string[];
   enable_notifications: boolean;
   created_at: string;

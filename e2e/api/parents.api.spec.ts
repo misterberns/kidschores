@@ -172,6 +172,7 @@ test.describe('Parents API', () => {
         data: {
           name: parent.name,
           pin: '5678',
+          current_secret: '1234',
           associated_kids: parent.associated_kids,
           enable_notifications: parent.enable_notifications,
         },

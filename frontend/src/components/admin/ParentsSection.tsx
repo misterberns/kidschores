@@ -134,6 +134,8 @@ function AddParentForm({ kids, onClose }: { kids: Kid[]; onClose: () => void }) 
 function EditParentForm({ parent, kids, onClose }: { parent: Parent; kids: Kid[]; onClose: () => void }) {
   const [name, setName] = useState(parent.name);
   const [pin, setPin] = useState('');  // PIN is write-only; the API never returns it
+  const [currentSecret, setCurrentSecret] = useState('');
+  const changesPin = !!parent.has_pin && !!pin;
   const [selectedKids, setSelectedKids] = useState<string[]>(parent.associated_kids || []);
   const [enableNotifications, setEnableNotifications] = useState(parent.enable_notifications);
   const queryClient = useQueryClient();
@@ -159,13 +161,22 @@ function EditParentForm({ parent, kids, onClose }: { parent: Parent; kids: Kid[]
         placeholder="Parent name"
       />
       <FormInput
-        label="PIN (optional, 4 digits)"
+        label={parent.has_pin ? 'New PIN (leave empty to keep it)' : 'PIN (optional, 4 digits)'}
         type="password"
         value={pin}
         onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-        placeholder="1234"
+        placeholder={parent.has_pin ? '' : '1234'}
         maxLength={4}
       />
+      {changesPin && (
+        <FormInput
+          label="Current PIN, or your own password"
+          type="password"
+          value={currentSecret}
+          onChange={(e) => setCurrentSecret(e.target.value)}
+          autoComplete="off"
+        />
+      )}
       <div className="mb-3">
         <label className="block text-sm font-medium mb-2 text-text-secondary">Associated Kids:</label>
         <div className="flex gap-2 flex-wrap">
@@ -207,10 +218,11 @@ function EditParentForm({ parent, kids, onClose }: { parent: Parent; kids: Kid[]
           onClick={() => mutation.mutate({
             name,
             pin: pin || undefined,
+            current_secret: changesPin ? currentSecret : undefined,
             associated_kids: selectedKids,
             enable_notifications: enableNotifications,
           })}
-          disabled={!name || mutation.isPending}
+          disabled={!name || (changesPin && !currentSecret) || mutation.isPending}
           className="flex-1 bg-status-approved-border text-on-success py-2.5 rounded-xl font-bold hover:opacity-90 transition-colors disabled:opacity-50"
         >
           {mutation.isPending ? 'Saving...' : 'Save'}
@@ -242,10 +254,8 @@ export function ParentsSection() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => parentsApi.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['parents'] });
-      setDeleteConfirm(null);
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['parents'] }),
+    onSettled: () => setDeleteConfirm(null),
   });
 
   useEffect(() => {
@@ -287,7 +297,7 @@ export function ParentsSection() {
                 : 'No kids assigned'}
             </p>
             <div className="flex items-center gap-2 mt-1">
-              {parent.pin ? (
+              {parent.has_pin ? (
                 <span className="flex items-center gap-1 text-xs text-text-muted">
                   <Lock size={12} /> PIN set
                 </span>

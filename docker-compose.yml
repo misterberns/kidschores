@@ -46,6 +46,8 @@ services:
       - FORWARDED_ALLOW_IPS=${FORWARDED_ALLOW_IPS:-172.16.0.0/12,192.168.0.0/16,10.0.0.0/8}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY}
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3103}
+      # false = new parents only by invitation.
+      - ALLOW_SIGNUP=${ALLOW_SIGNUP:-true}
       # Fingerprint or face sign-in works at this one https address. Empty = off.
       - PASSKEY_ORIGIN=${PASSKEY_ORIGIN:-}
       - TZ=${TZ:-America/Chicago}
