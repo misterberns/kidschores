@@ -1,7 +1,7 @@
 """Rewards API endpoints."""
 import logging
 from datetime import datetime, timezone
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -157,14 +157,22 @@ def redeem_reward(reward_id: str, request: RewardRedeemRequest, background_tasks
     return claim
 
 
+def _pending_claim(db: Session, reward_id: str, kid_id: Optional[str]) -> Optional[RewardClaim]:
+    """The request to decide: this kid's, or the oldest one when no kid is named."""
+    query = db.query(RewardClaim).filter(
+        RewardClaim.reward_id == reward_id,
+        RewardClaim.status == "pending",
+    )
+    if kid_id:
+        query = query.filter(RewardClaim.kid_id == kid_id)
+    return query.order_by(RewardClaim.requested_at.asc()).first()
+
+
 @router.post("/{reward_id}/approve", response_model=RewardClaimResponse)
 def approve_reward(reward_id: str, request: RewardApproveRequest, db: Session = Depends(get_db), admin: User = Depends(require_parent)):
     """Parent approves a reward redemption."""
     # Find pending claim
-    claim = db.query(RewardClaim).filter(
-        RewardClaim.reward_id == reward_id,
-        RewardClaim.status == "pending"
-    ).first()
+    claim = _pending_claim(db, reward_id, request.kid_id)
 
     if not claim:
         raise HTTPException(status_code=404, detail="No pending redemption found")
@@ -205,10 +213,7 @@ def approve_reward(reward_id: str, request: RewardApproveRequest, db: Session = 
 @router.post("/{reward_id}/disapprove", response_model=MessageResponse)
 def disapprove_reward(reward_id: str, request: RewardApproveRequest, db: Session = Depends(get_db), admin: User = Depends(require_parent)):
     """Parent disapproves a reward redemption."""
-    claim = db.query(RewardClaim).filter(
-        RewardClaim.reward_id == reward_id,
-        RewardClaim.status == "pending"
-    ).first()
+    claim = _pending_claim(db, reward_id, request.kid_id)
 
     if not claim:
         raise HTTPException(status_code=404, detail="No pending redemption found")

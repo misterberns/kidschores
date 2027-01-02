@@ -88,6 +88,8 @@ class KioskKid(BaseModel):
     id: str
     name: str
     points: float
+    color: Optional[str] = None
+    picture_mode: bool = False
     chores: List[TodaysChoreResponse]
 
 
@@ -287,6 +289,7 @@ def kiosk_state(db: Session = Depends(get_db), device: ApiToken = Depends(requir
         kids=[
             KioskKid(
                 id=k.id, name=k.name, points=k.points or 0,
+                color=k.color, picture_mode=bool(k.picture_mode),
                 chores=todays_chores_for_kid(db, k, chores=chores, claims_today=claims),
             )
             for k in kids

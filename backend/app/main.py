@@ -46,6 +46,7 @@ async def lifespan(app: FastAPI):
     # Seed the default badge catalog (idempotent — slugs match the frontend)
     from .database import SessionLocal
     from .services.gamification import seed_default_badges
+    from .services.kid_colors import backfill_kid_colors
     from .migrations.icon_migration import migrate_icons
     _db = SessionLocal()
     try:
@@ -53,6 +54,7 @@ async def lifespan(app: FastAPI):
         # v0.11: rewrite legacy emoji icons / mdi: prefixes / seeded category
         # colors to the design-system vocabulary (value-scan idempotent)
         migrate_icons(_db)
+        backfill_kid_colors(_db)
     finally:
         _db.close()
 

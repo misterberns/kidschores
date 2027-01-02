@@ -143,7 +143,7 @@ class KidSummary(BaseModel):
 class MeResponse(BaseModel):
     user: UserResponse
     parent: Optional[dict]  # Parent profile if exists
-    kids: List[KidSummary]  # Associated kids
+    kids: List[KidSummary]  # The whole family, or only itself for a kid session
     role: str = "parent"  # "parent" or "kid"
     kid_id: Optional[str] = None  # Set for kid sessions
 
@@ -500,14 +500,13 @@ async def get_me(user: User = Depends(require_auth), db: Session = Depends(get_d
     # Parent session: get parent profile
     parent = db.query(Parent).filter(Parent.user_id == user.id).first()
 
-    # Get associated kids
-    kids = []
-    if parent and parent.associated_kids:
-        kids_query = db.query(Kid).filter(Kid.id.in_(parent.associated_kids)).all()
-        kids = [
-            KidSummary(id=k.id, name=k.name, points=k.points)
-            for k in kids_query
-        ]
+    # Every parent sees the whole family, the same as GET /api/kids. This used to
+    # list only associated_kids, which nothing fills in for a parent who signed up,
+    # so the "Who's using KidsChores?" screen said there were no kids.
+    kids = [
+        KidSummary(id=k.id, name=k.name, points=k.points or 0)
+        for k in db.query(Kid).order_by(Kid.created_at.asc()).all()
+    ]
 
     return MeResponse(
         user=UserResponse.model_validate(user),

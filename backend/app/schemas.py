@@ -1,15 +1,21 @@
 """Pydantic schemas for request/response validation."""
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 from pydantic import BaseModel, EmailStr
 
 
 # --- Kid Schemas ---
 
+# Keep in step with KID_COLORS in services/kid_colors.py (a test compares them).
+KidColorId = Literal["cyan", "violet", "magenta", "lime", "coral", "amber"]
+
+
 class KidBase(BaseModel):
     name: str
     enable_notifications: bool = True
     google_email: Optional[str] = None
+    color: Optional[KidColorId] = None
+    picture_mode: bool = False
 
 
 class KidCreate(KidBase):
@@ -21,6 +27,8 @@ class KidUpdate(BaseModel):
     enable_notifications: Optional[bool] = None
     points_multiplier: Optional[float] = None
     google_email: Optional[str] = None
+    color: Optional[KidColorId] = None
+    picture_mode: Optional[bool] = None
 
 
 class KidResponse(KidBase):
@@ -214,6 +222,9 @@ class RewardRedeemRequest(BaseModel):
 
 class RewardApproveRequest(BaseModel):
     parent_name: Optional[str] = None  # Derived from JWT if not provided
+    # Which kid's request to decide, for a reward two kids asked for; without it
+    # the oldest pending request is used.
+    kid_id: Optional[str] = None
 
 
 class RewardClaimResponse(BaseModel):
