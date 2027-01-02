@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user, require_auth
-from ..models import User, Parent, Kid, PasswordResetToken, ParentInvitation, RevokedToken
+from ..models import User, Parent, Kid, Passkey, PasswordResetToken, ParentInvitation, RevokedToken
 from ..schemas import (
     PasswordResetRequest,
     PasswordResetVerify,
@@ -434,7 +434,7 @@ async def google_auth(request: GoogleAuthRequest, db: Session = Depends(get_db))
         db.commit()
 
         # JWT with kid role
-        access_token = create_access_token(_token_payload(user, role="kid", kid_id=kid.id))
+        access_token = create_access_token(_token_payload(user, role="kid", kid_id=kid.id) | {"google_at": int(time.time())})
         refresh_token = create_refresh_token(_token_payload(user, role="kid", kid_id=kid.id))
         return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
@@ -474,7 +474,9 @@ async def google_auth(request: GoogleAuthRequest, db: Session = Depends(get_db))
     db.commit()
 
     # Generate tokens with parent role
-    access_token = create_access_token(_token_payload(user, role="parent"))
+    # google_at: proof of a fresh Google sign-in, for adding a passkey. A refreshed
+    # token does not carry it.
+    access_token = create_access_token(_token_payload(user, role="parent") | {"google_at": int(time.time())})
     refresh_token = create_refresh_token(_token_payload(user, role="parent"))
 
     return TokenResponse(
@@ -722,6 +724,9 @@ async def reset_password(request: PasswordResetVerify, db: Session = Depends(get
     # potentially-compromised session — every outstanding access + refresh
     # token carries the old `tv` claim and dies with this bump.
     user.token_version = (user.token_version or 0) + 1
+
+    # A device somebody else added must not survive the reset either.
+    db.query(Passkey).filter(Passkey.user_id == user.id).delete(synchronize_session=False)
 
     # Mark token as used
     valid_token.used_at = now

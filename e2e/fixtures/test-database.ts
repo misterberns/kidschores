@@ -2,6 +2,7 @@ import { test as base, APIRequestContext, Page } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import { liveUpdatesOff } from './live';
 
 // API URL - defaults to test instance on NAS (NOT production port 3103)
 const API_URL = process.env.API_URL || 'http://192.168.87.35:3104';
@@ -107,6 +108,7 @@ async function setAuthInBrowser(
   page: Page,
   tokens: { accessToken: string; refreshToken: string }
 ): Promise<void> {
+  await liveUpdatesOff(page);
   // Navigate to the app first to set cookies on the right origin
   await page.goto('/login');
 

@@ -6,6 +6,7 @@ import { initMonitoring } from './utils/monitoring'
 // Entry-chunk import: captures the one-shot beforeinstallprompt before any
 // lazy consumer mounts (Card Atlas v2.2.6 race fix).
 import './installPromptStore'
+import { startServiceWorker } from './offline/serviceWorker'
 
 initMonitoring()
 
@@ -13,8 +14,8 @@ initMonitoring()
 // push opt-in flow's own register call; non-fatal if unsupported/blocked.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      /* non-fatal — push simply won't be available */
+    startServiceWorker().catch(() => {
+      /* non-fatal — push and offline use simply won't be available */
     })
   })
 }

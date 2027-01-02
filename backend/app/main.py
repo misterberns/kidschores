@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from .config import settings
 from .database import init_db, ensure_columns, ensure_indexes
 from .observability import RequestIdMiddleware, configure_logging, init_sentry
-from .routers import kids, chores, rewards, parents, approvals, auth, api_tokens, notifications, categories, allowance, history, badges, challenges, goals, feedback, kiosk
+from .routers import kids, chores, rewards, parents, approvals, auth, api_tokens, notifications, categories, allowance, history, badges, challenges, goals, feedback, kiosk, live, passkeys
 from .scheduler import start_scheduler, shutdown_scheduler
 
 # Configure logging (LOG_FORMAT=json switches to structured lines)
@@ -107,6 +107,8 @@ app.include_router(challenges.router, prefix="/api/challenges", tags=["Challenge
 app.include_router(goals.router, prefix="/api/goals", tags=["Savings Goals"])
 app.include_router(feedback.router, prefix="/api/feedback", tags=["Feedback"])
 app.include_router(kiosk.router, prefix="/api/kiosk", tags=["Kiosk"])
+app.include_router(live.router, prefix="/api/live", tags=["Live updates"])
+app.include_router(passkeys.router, prefix="/api/auth/passkeys", tags=["Passkeys"])
 
 # Test endpoints — mounted ONLY in explicit non-prod environments. Fail-closed:
 # an unset or unrecognized ENVIRONMENT does NOT mount them, so a deploy that forgets

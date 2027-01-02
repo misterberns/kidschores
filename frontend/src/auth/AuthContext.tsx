@@ -1,6 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from '../api/client';
-import { flushPending } from '../pending/pendingActions';
+import { onReconnect } from '../offline/connection';
+import { forgetSavedPages, readSession, saveSession } from '../offline/savedPages';
+import { clearIconNumber } from '../live/iconNumber';
+import { flushPending, setPendingUser } from '../pending/pendingActions';
 
 // Types
 interface User {
@@ -45,6 +48,7 @@ interface AuthContextType extends AuthState {
   applyTokens: (accessToken: string, refreshToken: string) => Promise<void>;
   loginWithGoogle: (code: string) => Promise<void>;
   logout: () => void;
+  loginWithPasskey: () => Promise<void>;
   refreshToken: () => Promise<boolean>;
   setActiveKid: (kidId: string | null) => void;
   verifyPin: (pin: string) => Promise<boolean>;
@@ -69,6 +73,61 @@ function storeTokens(accessToken: string, refreshToken: string) {
   localStorage.setItem(TOKEN_KEY, accessToken);
   localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
 }
+
+const SIGNED_OUT: AuthState = {
+  user: null,
+  parent: null,
+  kids: [],
+  activeKidId: null,
+  isLoading: false,
+  isAuthenticated: false,
+  role: 'parent',
+  kidId: null,
+};
+
+/** What GET /auth/me answers. */
+interface Me {
+  user: User;
+  parent: ParentProfile | null;
+  kids: Kid[];
+  role?: 'parent' | 'kid';
+  kid_id?: string | null;
+}
+
+function signedIn({ user, parent, kids, role, kid_id }: Me): AuthState {
+  return {
+    user,
+    parent,
+    kids,
+    activeKidId: role === 'kid' ? kid_id ?? null : localStorage.getItem(ACTIVE_KID_KEY),
+    isLoading: false,
+    isAuthenticated: true,
+    role: role || 'parent',
+    kidId: kid_id || null,
+  };
+}
+
+/** The server said no, as opposed to not being there. (While the server restarts, the
+ *  proxy in front of it may answer with a 404 or 502 of its own.) */
+function isRefusal(error: unknown): boolean {
+  const status = (error as { response?: { status?: number } })?.response?.status;
+  return status === 401 || status === 403;
+}
+
+/** Whose session is on this device right now. An answer that took long must not bring
+ *  back somebody who has signed out, or land in the next person's session. */
+function sessionOwner(): string | null {
+  const token = getStoredToken();
+  if (!token) return null;
+  try {
+    return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
+  } catch {
+    return token;
+  }
+}
+
+/** One refresh at a time, however many requests found out together that it is needed. */
+let refreshing: Promise<boolean> | null = null;
 
 function clearTokens() {
   localStorage.removeItem(TOKEN_KEY);
@@ -134,88 +193,82 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const refreshToken = useCallback(async (): Promise<boolean> => {
-    const refreshTokenValue = getStoredRefreshToken();
-    if (!refreshTokenValue) return false;
-
-    try {
-      const response = await api.post('/auth/refresh', {
-        refresh_token: refreshTokenValue,
-      });
-      const { access_token, refresh_token } = response.data;
-      storeTokens(access_token, refresh_token);
-
-      // Reload user info
-      const meResponse = await api.get('/auth/me');
-      const { user, parent, kids, role, kid_id } = meResponse.data;
-      const isKid = role === 'kid';
-      setState({
-        user,
-        parent,
-        kids,
-        activeKidId: isKid ? kid_id : localStorage.getItem(ACTIVE_KID_KEY),
-        isLoading: false,
-        isAuthenticated: true,
-        role: role || 'parent',
-        kidId: kid_id || null,
-      });
-
-      return true;
-    } catch {
-      clearTokens();
-      setState({
-        user: null,
-        parent: null,
-        kids: [],
-        activeKidId: null,
-        isLoading: false,
-        isAuthenticated: false,
-        role: 'parent',
-        kidId: null,
-      });
-      return false;
-    }
+  const enter = useCallback((me: Me) => {
+    saveSession(me);
+    setPendingUser(me.user.id);
+    setState(signedIn(me));
   }, []);
 
+  /** The session is over: what the pages showed is deleted from the device. */
+  const leave = useCallback(() => {
+    clearTokens();
+    forgetSavedPages();
+    clearIconNumber();
+    setPendingUser(null);
+    setState(SIGNED_OUT);
+  }, []);
+
+  const refreshToken = useCallback((): Promise<boolean> => {
+    const refresh = async () => {
+      const refreshTokenValue = getStoredRefreshToken();
+      if (!refreshTokenValue) return false;
+      const owner = sessionOwner();
+
+      try {
+        const response = await api.post('/auth/refresh', { refresh_token: refreshTokenValue }, { quiet: true });
+        if (sessionOwner() !== owner) return false;
+        const { access_token, refresh_token } = response.data;
+        storeTokens(access_token, refresh_token);
+        // _retry: a refusal here is final. Refreshing again would wait for itself.
+        const me = (await api.get('/auth/me', { _retry: true })).data;
+        if (sessionOwner() !== owner) return false;
+        enter(me);
+        return true;
+      } catch (error) {
+        if (sessionOwner() !== owner) return false;
+        // Another tab renewed it first, which used up this one.
+        if (isRefusal(error) && getStoredRefreshToken() !== refreshTokenValue) return true;
+        if (isRefusal(error)) leave();
+        return false;
+      }
+    };
+    refreshing ??= refresh().finally(() => {
+      refreshing = null;
+    });
+    return refreshing;
+  }, [enter, leave]);
+
   const checkAuth = useCallback(async () => {
-    const token = getStoredToken();
-    if (!token) {
+    if (!getStoredToken()) {
       setState((prev) => ({ ...prev, isLoading: false }));
       return;
     }
 
+    const owner = sessionOwner();
     try {
-      const response = await api.get('/auth/me');
-      const { user, parent, kids, role, kid_id } = response.data;
-      const isKid = role === 'kid';
-      setState({
-        user,
-        parent,
-        kids,
-        activeKidId: isKid ? kid_id : localStorage.getItem(ACTIVE_KID_KEY),
-        isLoading: false,
-        isAuthenticated: true,
-        role: role || 'parent',
-        kidId: kid_id || null,
-      });
-    } catch {
-      // Token invalid or expired, try refresh
-      const refreshed = await refreshToken();
-      if (!refreshed) {
-        clearTokens();
-        setState({
-          user: null,
-          parent: null,
-          kids: [],
-          activeKidId: null,
-          isLoading: false,
-          isAuthenticated: false,
-          role: 'parent',
-          kidId: null,
-        });
+      const me = (await api.get('/auth/me')).data;
+      if (sessionOwner() === owner) enter(me);
+    } catch (error) {
+      if (getStoredToken() && sessionOwner() !== owner) return;
+      // Token invalid or expired: the interceptor has tried to refresh it, unless
+      // there was nothing to refresh it with.
+      if (isRefusal(error)) {
+        if (!getStoredToken() || (!(await refreshToken()) && !getStoredRefreshToken())) leave();
+        if (!getStoredToken()) return;
+      }
+      // No answer. That is no reason to sign anybody out: carry on with what is saved.
+      const saved = readSession<Me>();
+      if (saved) {
+        setPendingUser(saved.user.id);
+        setState(signedIn(saved));
+      } else {
+        setState((prev) => ({ ...prev, isLoading: false }));
       }
     }
-  }, [refreshToken]);
+  }, [enter, leave, refreshToken]);
+
+  // Back online: is this still a valid session, and has anything changed about it?
+  useEffect(() => onReconnect(() => void checkAuth()), [checkAuth]);
 
   // Check auth on mount
   useEffect(() => {
@@ -254,6 +307,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await checkAuth();
   }, [checkAuth]);
 
+  const loginWithPasskey = useCallback(async () => {
+    const { signInWithPasskey } = await import('./passkeys');
+    const { access_token, refresh_token } = await signInWithPasskey();
+    storeTokens(access_token, refresh_token);
+    await checkAuth();
+  }, [checkAuth]);
+
   const logout = () => {
     flushPending(true);
     // Best-effort server-side revocation of THIS device's refresh token
@@ -261,21 +321,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // logout must never block on the network.
     const refreshTokenValue = getStoredRefreshToken();
     if (refreshTokenValue) {
-      api.post('/auth/logout', { refresh_token: refreshTokenValue }).catch(() => {
+      api.post('/auth/logout', { refresh_token: refreshTokenValue }, { quiet: true }).catch(() => {
         /* offline / already-invalid — local logout proceeds regardless */
       });
     }
-    clearTokens();
-    setState({
-      user: null,
-      parent: null,
-      kids: [],
-      activeKidId: null,
-      isLoading: false,
-      isAuthenticated: false,
-      role: 'parent',
-      kidId: null,
-    });
+    leave();
   };
 
   const setActiveKid = (kidId: string | null) => {
@@ -309,6 +359,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         register,
         applyTokens,
         loginWithGoogle,
+        loginWithPasskey,
         logout,
         refreshToken,
         setActiveKid,

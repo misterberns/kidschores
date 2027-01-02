@@ -154,6 +154,10 @@ class ChoreWithStatus(ChoreResponse):
 
 class ChoreClaimRequest(BaseModel):
     kid_id: str
+    # Sent by the app so a tap made without a connection can be sent later, safely.
+    tap_id: Optional[str] = Field(None, min_length=8, max_length=36)
+    # How long ago that was. Not a time of day: the device's clock may be wrong.
+    seconds_ago: Optional[int] = Field(None, ge=0, le=366 * 24 * 3600)
 
 
 class ChoreApproveRequest(BaseModel):

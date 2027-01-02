@@ -64,6 +64,23 @@ class RevokedToken(Base):
     expires_at = Column(DateTime, nullable=False, index=True)
 
 
+class Passkey(Base):
+    """A device that signs in with a fingerprint, a face or its screen lock.
+
+    Only the public key is here; the secret half never leaves the device.
+    """
+    __tablename__ = "passkeys"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    credential_id = Column(String(1400), nullable=False, unique=True)  # base64url
+    public_key = Column(Text, nullable=False)  # base64url
+    sign_count = Column(Integer, nullable=False, default=0)
+    name = Column(String(60), nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    last_used = Column(DateTime, nullable=True)
+
+
 class PasswordResetToken(Base):
     """Password reset token for secure password recovery."""
     __tablename__ = "password_reset_tokens"
@@ -305,6 +322,9 @@ class ChoreClaim(Base):
     # Optional details
     notes = Column(Text, nullable=True)  # Notes from kid about completion
     photo_url = Column(String(500), nullable=True)  # Proof photo URL
+    # The app's own id for the tap. A tap sent twice (the first answer got lost on a
+    # bad connection) finds this row instead of making a second one.
+    tap_id = Column(String(36), nullable=True)
 
     # Relationships
     kid = relationship("Kid", back_populates="chore_claims")

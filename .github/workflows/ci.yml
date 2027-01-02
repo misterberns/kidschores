@@ -121,6 +121,7 @@ jobs:
           JWT_SECRET_KEY: ci-only-not-a-real-secret-0123456789abcdef
           ENVIRONMENT: test
           UI_PORT: '3103'
+          PASSKEY_ORIGIN: http://localhost:3103
         run: |
           mkdir -p data && chmod 777 data  # backend runs as UID 999
           docker compose up -d --build

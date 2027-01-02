@@ -15,6 +15,7 @@ import { plural } from '../utils/plural';
 
 const GROUPS = [
   ['To do', 'pending'],
+  ['Waiting to send', 'unsent'],
   ['Waiting for a parent', 'claimed'],
   ['Done', 'approved'],
 ] as const;
@@ -95,7 +96,7 @@ export function Chores() {
   const queryClient = useQueryClient();
   const kidClass = useKidClass();
   const { role, activeKidId } = useAuth();
-  const { kids, isLoading: loadingKids } = useKids();
+  const { kids, isLoading: loadingKids, isError: kidsError } = useKids();
   const days = useTodayFor(kids);
   const [all, setAll] = useState(false);
   const [picked, setPicked] = useState<string | null>(activeKidId);
@@ -115,7 +116,9 @@ export function Chores() {
   const rows = inRoom(day?.rows ?? []);
   const allRows = inRoom(everything.data ?? []);
   const isLoading = loadingKids || (all ? everything.isLoading : day?.isLoading);
-  const isError = all ? everything.isError : day?.isError;
+  const isError = all
+    ? !everything.data && (everything.isError || everything.fetchStatus === 'paused')
+    : kidsError || day?.isError;
   const isEmpty = all ? allRows.length === 0 : rows.length === 0;
   const tiles = !all && !!day?.kid.picture_mode;
 

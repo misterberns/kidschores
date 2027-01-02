@@ -51,7 +51,13 @@ export function createQueryClient() {
       },
     }),
     defaultOptions: {
+      // Without a connection: reading waits (and shows what was saved), but nothing
+      // is changed later behind the person's back. Only "I did it" may wait, in
+      // pending/pendingActions.ts.
+      mutations: { networkMode: 'always' },
       queries: {
+        // Long enough for offline/savedPages.ts to keep pages nobody has open.
+        gcTime: 7 * 24 * 60 * 60 * 1000,
         // Never retry 4xx — a 403/404 won't succeed on retry, and each attempt
         // re-fires the global "Access denied" toast (the kid-tablet toast storm).
         retry: (failureCount, error: unknown) => {

@@ -14,6 +14,7 @@ import { Page, APIRequestContext } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import { liveUpdatesOff } from './live';
 
 const API_URL = process.env.API_URL || 'http://localhost:3103';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3103';
@@ -89,6 +90,7 @@ export async function getOrCacheTokens(playwright: any): Promise<{ accessToken: 
 
 export async function authenticatePage(page: Page, playwright: any): Promise<void> {
   const tokens = await getOrCacheTokens(playwright);
+  await liveUpdatesOff(page);
   await page.goto(`${FRONTEND_URL}/login`);
   await page.evaluate((t) => {
     localStorage.setItem('kc_access_token', t.accessToken);

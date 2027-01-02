@@ -43,6 +43,7 @@ class PushNotificationService:
         tag: Optional[str] = None,
         data: Optional[dict] = None,
         url: Optional[str] = None,
+        waiting: Optional[int] = None,
     ) -> bool:
         """
         Send a push notification to a single subscription.
@@ -72,6 +73,8 @@ class PushNotificationService:
             "data": data or {},
             "url": url or "/",
         }
+        if waiting is not None:
+            payload["waiting"] = waiting
 
         try:
             webpush(
@@ -94,14 +97,16 @@ class PushNotificationService:
         subscription_info: dict,
         kid_name: str,
         chore_name: str,
+        waiting: Optional[int] = None,
     ) -> bool:
-        """Send notification when a chore is claimed."""
+        """Send notification when a chore is claimed. `waiting` goes on the app icon."""
         return self.send_notification(
             subscription_info=subscription_info,
             title="Chore Claimed!",
             body=f"{kid_name} claimed '{chore_name}'",
             tag=f"chore-claimed",
             url="/admin",
+            waiting=waiting,
         )
 
     def send_chore_approved(

@@ -10,6 +10,7 @@ import { BadgeCelebration } from '../components/celebrations/BadgeCelebration';
 import { GoalCelebration } from '../components/celebrations/GoalCelebration';
 import { useGoals } from '../components/goals/GoalRing';
 import { InstallAppBanner } from '../components/InstallAppBanner';
+import { PasskeyOffer } from '../components/PasskeyOffer';
 import { SkeletonKidCardList } from '../components/skeletons';
 import { NeedsYou } from '../components/today/NeedsYou';
 import { BigRing, ChoreRow, GoalBar, IconTile, KidRing, Section, SpeakButton, byStatus, dayText, useKidClass } from '../components/today/parts';
@@ -193,12 +194,12 @@ function Celebrations({ kid }: { kid: Kid }) {
 }
 
 export function Home() {
-  const { kids, data, isLoading, error, refetch } = useKids();
+  const { kids, data, isLoading, isError, refetch } = useKids();
   const { role, user } = useAuth();
   const isKid = role === 'kid';
   const me = isKid ? kids[0] : undefined;
 
-  if (!isLoading && !error && data && kids.length === 0) {
+  if (data && kids.length === 0) {
     // Parents go to the setup wizard; kids see a simple message
     if (!isKid) return <Navigate to="/onboarding" replace />;
     return (
@@ -222,10 +223,11 @@ export function Home() {
           !isKid && <HeaderBell />
         )}
       </PageHeader>
+      <PasskeyOffer />
       <InstallAppBanner />
       {isLoading ? (
         <SkeletonKidCardList count={2} />
-      ) : error ? (
+      ) : isError ? (
         <div className="card p-4 flex items-start gap-3 bg-status-overdue-bg border border-status-overdue-border" role="alert">
           <AlertCircle size={20} className="text-status-overdue-text flex-shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-status-overdue-text">

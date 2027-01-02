@@ -183,6 +183,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed development setup instructio
 | `DATABASE_PATH` | No | `./data/kidschores.db` | SQLite database file path |
 | `CORS_ORIGINS` | No | `http://localhost:3103` | Comma-separated allowed origins |
 | `APP_BASE_URL` | No | `http://localhost:3103` | Base URL for email links (password reset, invitations) |
+| `PASSKEY_ORIGIN` | No | (empty) | Turns on sign-in with a fingerprint or face, at exactly this address, e.g. `https://chores.example.com` (add the port if the address has one). Must be `https`, or `http://localhost`. Changing it later means everyone sets up their devices again |
 | `TZ` | No | `America/Chicago` | Timezone |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | No | `1440` | JWT access token TTL (24h) |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | No | `14` | JWT refresh token TTL |

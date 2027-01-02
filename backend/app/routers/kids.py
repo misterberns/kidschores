@@ -12,6 +12,7 @@ from ..deps import require_auth, require_parent, require_kid_access, get_user_ki
 from ..models import Kid, Chore, ChoreClaim, DailyMultiplier, User
 from ..services.kid_colors import KID_COLORS, free_color
 from ..timeutil import local_day_bounds_utc
+from ..services.account_service import close_account
 from ..schemas import (
     KidCreate, KidUpdate, KidResponse, KidStats, PointsAdjustRequest,
     StreakInfo, DailyProgressResponse, LinkGoogleRequest
@@ -85,6 +86,7 @@ def delete_kid(kid_id: str, db: Session = Depends(get_db), _admin: User = Depend
     if not kid:
         raise HTTPException(status_code=404, detail="Kid not found")
 
+    close_account(db, kid.user_id)
     db.delete(kid)
     db.commit()
     return {"message": "Kid deleted"}

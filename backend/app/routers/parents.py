@@ -24,6 +24,7 @@ from ..schemas import (
     ParentInvitationCreate,
     ParentInvitationResponse,
 )
+from ..services.account_service import close_account
 from ..services.email_service import email_service
 
 # PIN verification rate limiting
@@ -47,6 +48,12 @@ APP_BASE_URL = settings.app_base_url
 def list_parents(db: Session = Depends(get_db), _admin: User = Depends(require_parent)):
     """List all parents."""
     return db.query(Parent).all()
+
+
+def _hash_new_pin(data: dict) -> dict:
+    """Store a new PIN only as a hash, in place of the old one. An empty one means "keep it"."""
+    pin = data.pop("pin", None)
+    return {**data, "pin": None, "pin_hash": hash_pin(pin)} if pin else data
 
 
 async def _create_invitation(
@@ -101,7 +108,7 @@ async def create_parent(
     send_invite = parent.send_invite
 
     # Create parent data without invitation fields
-    parent_data = parent.model_dump(exclude={"email", "send_invite"})
+    parent_data = _hash_new_pin(parent.model_dump(exclude={"email", "send_invite"}))
     db_parent = Parent(**parent_data)
     db.add(db_parent)
     db.commit()
@@ -141,7 +148,7 @@ def update_parent(parent_id: str, parent_update: ParentCreate, db: Session = Dep
     if not parent:
         raise HTTPException(status_code=404, detail="Parent not found")
 
-    update_data = parent_update.model_dump(exclude_unset=True)
+    update_data = _hash_new_pin(parent_update.model_dump(exclude_unset=True))
     for field, value in update_data.items():
         setattr(parent, field, value)
 
@@ -151,12 +158,16 @@ def update_parent(parent_id: str, parent_update: ParentCreate, db: Session = Dep
 
 
 @router.delete("/{parent_id}")
-def delete_parent(parent_id: str, db: Session = Depends(get_db), _admin: User = Depends(require_parent)):
-    """Delete parent."""
+def delete_parent(parent_id: str, db: Session = Depends(get_db), me: User = Depends(require_parent)):
+    """Delete parent, and their sign-in with them."""
     parent = db.query(Parent).filter(Parent.id == parent_id).first()
     if not parent:
         raise HTTPException(status_code=404, detail="Parent not found")
 
+    if parent.user_id == me.id:
+        raise HTTPException(status_code=400, detail="You can't remove yourself. Ask another parent to do it.")
+
+    close_account(db, parent.user_id)
     db.delete(parent)
     db.commit()
     return {"message": "Parent deleted"}

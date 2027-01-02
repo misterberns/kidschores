@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from '../../theme'
 
 const embedded = vi.hoisted(() => ({ value: false }))
@@ -15,11 +16,13 @@ import { Login } from '../Login'
 
 function renderLogin() {
   return render(
-    <ThemeProvider>
-      <MemoryRouter>
-        <Login />
-      </MemoryRouter>
-    </ThemeProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <ThemeProvider>
+        <MemoryRouter>
+          <Login />
+        </MemoryRouter>
+      </ThemeProvider>
+    </QueryClientProvider>,
   )
 }
 

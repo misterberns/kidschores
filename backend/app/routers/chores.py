@@ -3,11 +3,12 @@ import logging
 from datetime import datetime, timedelta, timezone
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db, SessionLocal
 from ..deps import require_auth, require_parent, require_kid_access, assert_kid_access
-from ..models import Chore, ChoreClaim, Kid, DailyMultiplier, PushSubscription, User, Parent
+from ..models import Chore, ChoreClaim, Kid, DailyMultiplier, PushSubscription, RewardClaim, User, Parent
 from ..schemas import (
     ChoreCreate, ChoreUpdate, ChoreResponse, ChoreWithStatus,
     ChoreClaimRequest, ChoreApproveRequest, ChoreClaimResponse,
@@ -16,7 +17,7 @@ from ..schemas import (
 from ..services.push_service import push_service
 from ..services.gamification import evaluate_badges, evaluate_challenges
 from ..services.email_service import email_service
-from ..services.chore_service import todays_chores_for_kid, claim_chore_for_kid
+from ..services.chore_service import claim_chore_for_kid, claim_for_tap, refuse_past_day, todays_chores_for_kid
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,11 @@ def notify_parents_chore_claimed(kid_name: str, chore_name: str):
         subscriptions = db.query(PushSubscription).filter(
             PushSubscription.kid_id.is_(None)
         ).all()
+        # The number on the app icon
+        waiting = (
+            db.query(ChoreClaim).filter(ChoreClaim.status == "claimed").count()
+            + db.query(RewardClaim).filter(RewardClaim.status == "pending").count()
+        )
 
         for sub in subscriptions:
             subscription_info = {
@@ -48,7 +54,7 @@ def notify_parents_chore_claimed(kid_name: str, chore_name: str):
                 }
             }
             try:
-                push_service.send_chore_claimed(subscription_info, kid_name, chore_name)
+                push_service.send_chore_claimed(subscription_info, kid_name, chore_name, waiting)
             except Exception as e:
                 logger.error(f"Failed to send push notification: {e}")
     except Exception as e:
@@ -260,7 +266,19 @@ def claim_chore(
     """Kid claims a chore."""
     # A kid-linked account may only claim chores for its own kid_id.
     assert_kid_access(db, user, request.kid_id)
-    claim, kid, chore = claim_chore_for_kid(db, chore_id, request.kid_id)
+    sent_before = claim_for_tap(db, request.tap_id, chore_id, request.kid_id)
+    if sent_before:
+        return sent_before
+    refuse_past_day(request.seconds_ago)
+    try:
+        claim, kid, chore = claim_chore_for_kid(db, chore_id, request.kid_id, request.tap_id)
+    except IntegrityError:
+        # The same tap arrived twice at the same moment; the other one won.
+        db.rollback()
+        sent_before = claim_for_tap(db, request.tap_id, chore_id, request.kid_id)
+        if not sent_before:
+            raise HTTPException(status_code=409, detail="Could not save this. Please try again.")
+        return sent_before
     schedule_claim_notifications(background_tasks, kid, chore)
     return claim
 

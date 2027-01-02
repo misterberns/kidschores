@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     # App Base URL (used for password reset links, invitation links)
     app_base_url: str = "http://localhost:3103"
 
+    # Passkeys (fingerprint or face sign-in): the one address they work at, for example
+    # https://chores.example.com. A passkey belongs to an address. Unset = off.
+    passkey_origin: Optional[str] = None
+
     # CORS Origins (comma-separated list or "*")
     cors_origins: str = "http://localhost:3103"
 

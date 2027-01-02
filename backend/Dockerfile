@@ -44,4 +44,5 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
 
 # Proxy-header trust is governed by $FORWARDED_ALLOW_IPS (uvicorn reads it natively;
 # defaults to 127.0.0.1 = fail-closed). Compose sets it to the Docker private ranges.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+# Live-update connections stay open, so a stop must not wait for them to end.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--timeout-graceful-shutdown", "3"]

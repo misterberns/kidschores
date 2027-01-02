@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { AlertCircle } from 'lucide-react';
+import { takeAfterGoogle } from '../auth/google';
 import { getApiErrorMessage } from '../utils/errorMessage';
 
 export function GoogleCallback() {
@@ -22,7 +23,7 @@ export function GoogleCallback() {
     hasCalledRef.current = true;
 
     loginWithGoogle(code)
-      .then(() => navigate('/', { replace: true }))
+      .then(() => navigate(takeAfterGoogle(), { replace: true }))
       .catch((err: any) => {
         hasCalledRef.current = false; // Allow retry on error
         setError(getApiErrorMessage(err, 'Google sign-in failed. Please try again.'));

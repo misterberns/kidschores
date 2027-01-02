@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Mail, Lock, LogIn, AlertCircle, KeyRound } from 'lucide-react';
+import { Mail, Lock, LogIn, AlertCircle, Fingerprint, KeyRound } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
+import { goToGoogle } from '../auth/google';
+import { offerPasskey } from '../auth/passkeyOffer';
+import { usePasskeysWorkHere } from '../auth/usePasskeys';
 import { Logo } from '../components/Logo';
 import { ThemeToggle } from '../theme/ThemeToggle';
 import { getApiErrorMessage } from '../utils/errorMessage';
 import { isEmbedded } from '../utils/embedded';
+import { passkeyMessage } from '../auth/passkeyMessage';
 
 export function Login() {
   // Inside another site's frame (e.g. a Home Assistant dashboard) Google sign-in can't run.
@@ -16,7 +20,8 @@ export function Login() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [isLoading, setIsLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, loginWithPasskey } = useAuth();
+  const passkeys = usePasskeysWorkHere();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -41,9 +46,23 @@ export function Login() {
 
     try {
       await login(email, password);
+      offerPasskey();
       navigate(from, { replace: true });
     } catch (err: any) {
       setError(getApiErrorMessage(err, 'Login failed. Please check your credentials.'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handlePasskey = async () => {
+    setError(null);
+    setIsLoading(true);
+    try {
+      await loginWithPasskey();
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError(passkeyMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -107,6 +126,30 @@ export function Login() {
               <AlertCircle size={20} />
               <span className="text-sm">{error}</span>
             </motion.div>
+          )}
+
+          {passkeys && (
+            <>
+              <button
+                type="button"
+                data-testid="passkey-login"
+                disabled={isLoading}
+                onClick={handlePasskey}
+                style={{ backgroundColor: 'var(--primary-500)' }}
+                className="w-full py-3 px-4 rounded-lg border border-[var(--border-color)] text-text-inverse font-bold text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Fingerprint size={20} aria-hidden="true" />
+                Sign in with fingerprint or face
+              </button>
+              <div className="relative my-5">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-bg-accent" />
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="px-2 bg-bg-surface text-text-muted">or use your password</span>
+                </div>
+              </div>
+            </>
           )}
 
           {/* Email Input */}
@@ -225,15 +268,7 @@ export function Login() {
           <button
             type="button"
             onClick={() => {
-              const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-              if (!clientId) {
-                setError('Google sign-in is not configured.');
-                return;
-              }
-              const googleOrigin = import.meta.env.VITE_GOOGLE_REDIRECT_ORIGIN || window.location.origin;
-              const redirectUri = encodeURIComponent(`${googleOrigin}/auth/google/callback`);
-              const scope = encodeURIComponent('openid email profile');
-              window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}&access_type=offline&prompt=consent`;
+              if (!goToGoogle()) setError('Google sign-in is not configured.');
             }}
             className="w-full py-3 px-4 rounded-lg border border-[var(--border-color)] bg-bg-base text-text-secondary font-bold text-sm flex items-center justify-center gap-2 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary-500/40 transition-all"
           >

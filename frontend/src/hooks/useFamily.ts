@@ -6,13 +6,19 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { approvalsApi, choresApi, kidsApi, rewardsApi } from '../api/client';
 import type { Kid, PendingChoreClaim, PendingRewardClaim, TodaysChore } from '../api/client';
-import { act, isDecided, shownPoints, shownStatus, usePendingState } from '../pending/pendingActions';
+import { act, isDecided, shownPoints, shownStatus, usePendingState, type ShownStatus } from '../pending/pendingActions';
 import { useAuth } from '../auth';
+import { deviceKind } from '../utils/device';
+import { isOffline } from '../offline/connection';
 import { plural } from '../utils/plural';
 
 const POLL_MS = 30000;
 
-export type TodayRow = Omit<TodaysChore, 'status'> & { status: 'pending' | 'claimed' | 'approved' };
+export type TodayRow = Omit<TodaysChore, 'status'> & { status: ShownStatus };
+
+/** Nothing to show: the last try failed, or there is no connection and nothing was saved. */
+const isStuck = (q: { data: unknown; isError: boolean; fetchStatus: string }) =>
+  q.data === undefined && (q.isError || q.fetchStatus === 'paused');
 
 /** Everyone this session may see. A kid session only ever gets its own kid: the server
  *  refuses the others, and a stale cached list must not ask for them. */
@@ -23,7 +29,7 @@ export function useKids() {
   const kids = (query.data ?? [])
     .filter((k) => role !== 'kid' || !kidId || k.id === kidId)
     .map((k): Kid => ({ ...k, points: shownPoints(pending, k.id, k.points) }));
-  return { ...query, kids };
+  return { kids, data: query.data, isLoading: query.isLoading, isError: isStuck(query), refetch: query.refetch };
 }
 
 /** Today's chores for each kid, in the order of `kids`. */
@@ -46,7 +52,7 @@ export function useTodayFor(kids: Kid[]) {
       done: rows.filter((c) => c.status !== 'pending').length,
       total: rows.length,
       isLoading: results[i].isLoading,
-      isError: results[i].isError,
+      isError: isStuck(results[i]),
     };
   });
 }
@@ -56,14 +62,14 @@ export type Today = ReturnType<typeof useTodayFor>[number];
 /** What a parent still has to answer. Parents only: the server refuses kid sessions. */
 export function useNeedsYou() {
   const pending = usePendingState();
-  const { data, isLoading } = useQuery({
+  const { data } = useQuery({
     queryKey: ['approvals'],
     queryFn: () => approvalsApi.pending().then((r) => r.data),
     refetchInterval: POLL_MS,
   });
   const chores = (data?.chores ?? []).filter((c) => !isDecided(pending, 'chore', c.chore_id, c.kid_id));
   const rewards = (data?.rewards ?? []).filter((c) => !isDecided(pending, 'reward', c.reward_id, c.kid_id));
-  return { chores, rewards, total: chores.length + rewards.length, isLoading };
+  return { chores, rewards, total: chores.length + rewards.length, isLoading: !data };
 }
 
 /** The answers themselves: approve, "Not yet", and approve every chore. */
@@ -116,5 +122,5 @@ export function useDecide() {
 /** "I did it". */
 export function claimChore(chore: { id: string; name: string }, kidId: string) {
   navigator.vibrate?.(12);
-  act([{ type: 'claim', choreId: chore.id, kidId }], `${chore.name}: sent to a parent`, [chore.name]);
+  act([{ type: 'claim', choreId: chore.id, kidId }], isOffline() ? `${chore.name}: saved on this ${deviceKind()}` : `${chore.name}: sent to a parent`, [chore.name]);
 }
