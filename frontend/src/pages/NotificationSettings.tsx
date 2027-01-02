@@ -76,7 +76,7 @@ export default function NotificationSettings() {
 
     if (permission === 'denied') {
       return (
-        <div className="flex items-center gap-2 text-error-500 dark:text-error-400">
+        <div className="flex items-center gap-2 text-error-700 dark:text-error-400">
           <BellOff size={20} />
           <span>Notifications blocked. Please enable them in your browser settings.</span>
         </div>

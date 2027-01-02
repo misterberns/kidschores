@@ -206,11 +206,11 @@ export function AcceptInvitation() {
           className="bg-bg-surface rounded-md border border-[var(--border-color)] shadow-card p-6 space-y-4"
         >
           {/* Info Box */}
-          <div className="flex items-start gap-3 p-3 rounded-lg bg-primary-100 dark:bg-primary-900/20 text-primary-800 dark:text-primary-200">
+          <div className="flex items-start gap-3 p-3 rounded-lg bg-primary-100 text-text-primary">
             <Mail size={20} className="flex-shrink-0 mt-0.5" />
             <div className="text-sm">
               <p className="font-medium">You've been invited as: {parentName}</p>
-              <p className="text-primary-600 dark:text-primary-300">{invitationEmail}</p>
+              <p className="text-text-secondary">{invitationEmail}</p>
             </div>
           </div>
 
@@ -330,10 +330,10 @@ export function AcceptInvitation() {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             style={{ backgroundColor: 'var(--primary-500)' }}
-            className="w-full py-3 px-4 rounded-xl text-white font-semibold flex items-center justify-center gap-2 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full py-3 px-4 rounded-xl text-text-inverse font-semibold flex items-center justify-center gap-2 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {isLoading ? (
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
             ) : (
               <>
                 <CheckCircle size={20} />

@@ -59,6 +59,8 @@ export default {
           DEFAULT: 'var(--border-color)',
           primary: 'var(--border-color)',
         },
+        // Text on the bright green of a finished chore, the same in both themes
+        'on-success': '#04140D',
         status: {
           pending: {
             bg: 'var(--status-pending-bg)',

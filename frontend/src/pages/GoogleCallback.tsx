@@ -39,7 +39,7 @@ export function GoogleCallback() {
           <a
             href="/login"
             style={{ backgroundColor: 'var(--primary-500)' }}
-            className="inline-block py-2 px-6 rounded-lg border border-[var(--border-color)] text-white font-bold text-sm shadow-sm hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] transition-all"
+            className="inline-block py-2 px-6 rounded-lg border border-[var(--border-color)] text-text-inverse font-bold text-sm shadow-sm hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] transition-all"
           >
             Back to Login
           </a>

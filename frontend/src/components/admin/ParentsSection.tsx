@@ -88,7 +88,7 @@ function AddParentForm({ kids, onClose }: { kids: Kid[]; onClose: () => void }) 
               }}
               className={`px-3 py-1.5 rounded-full border font-medium transition-colors ${
                 selectedKids.includes(kid.id)
-                  ? 'bg-status-approved-border text-white border-status-approved-border'
+                  ? 'bg-status-approved-border text-on-success border-status-approved-border'
                   : 'border-bg-accent text-text-secondary hover:border-status-approved-border'
               }`}
             >
@@ -119,7 +119,7 @@ function AddParentForm({ kids, onClose }: { kids: Kid[]; onClose: () => void }) 
             send_invite: sendInvite,
           })}
           disabled={!name || mutation.isPending}
-          className="flex-1 bg-status-approved-border text-white py-2.5 rounded-xl font-bold hover:opacity-90 transition-colors disabled:opacity-50"
+          className="flex-1 bg-status-approved-border text-on-success py-2.5 rounded-xl font-bold hover:opacity-90 transition-colors disabled:opacity-50"
         >
           {mutation.isPending ? 'Adding...' : sendInvite ? 'Add & Send Invite' : 'Add'}
         </button>
@@ -182,7 +182,7 @@ function EditParentForm({ parent, kids, onClose }: { parent: Parent; kids: Kid[]
               }}
               className={`px-3 py-1.5 rounded-full border font-medium transition-colors ${
                 selectedKids.includes(kid.id)
-                  ? 'bg-status-approved-border text-white border-status-approved-border'
+                  ? 'bg-status-approved-border text-on-success border-status-approved-border'
                   : 'border-bg-accent text-text-secondary hover:border-status-approved-border'
               }`}
             >
@@ -211,7 +211,7 @@ function EditParentForm({ parent, kids, onClose }: { parent: Parent; kids: Kid[]
             enable_notifications: enableNotifications,
           })}
           disabled={!name || mutation.isPending}
-          className="flex-1 bg-status-approved-border text-white py-2.5 rounded-xl font-bold hover:opacity-90 transition-colors disabled:opacity-50"
+          className="flex-1 bg-status-approved-border text-on-success py-2.5 rounded-xl font-bold hover:opacity-90 transition-colors disabled:opacity-50"
         >
           {mutation.isPending ? 'Saving...' : 'Save'}
         </button>

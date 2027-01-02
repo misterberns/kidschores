@@ -397,11 +397,11 @@ h2 {
   background-color: var(--primary-50);
 }
 .btn-danger {
-  background-color: var(--celebration);
+  background-color: #E11D48; /* error-500: white text stays readable in both themes */
   color: white;
 }
 .btn-danger:hover {
-  filter: brightness(1.08);
+  filter: brightness(0.92);
 }
 /* Outline button - composes with .btn (border/padding/shadow come from .btn) */
 .btn-outline {
