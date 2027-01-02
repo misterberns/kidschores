@@ -5,22 +5,37 @@ The canonical checklist for cutting a KidsChores release. This exists because th
 SECURITY.md, `.env.example`, and the screenshots silently froze at 0.8.0 —
 nothing enumerated them. Now something does.
 
-Version-surface consistency (items 1–5 below) is **CI-enforced** by
-`scripts/check-version-consistency.sh` (runs in the backend CI job) — a release
-PR that forgets one of them fails CI.
+## Version numbers
 
-## 1. Version surfaces (all must match — CI-enforced)
+Since 1.0.0 a version is `MAJOR.MINOR.PATCH`, and each part answers one question for
+the person who runs the app. Take the first row that fits anything in the release.
 
-- [ ] `VERSION` — the source of truth
-- [ ] `frontend/package.json` `"version"` (use `npm version <x.y.z> --no-git-tag-version`)
-- [ ] `backend/app/main.py` — `version="x.y.z"` in the `FastAPI(...)` init
-- [ ] `README.md` — version badge (`Version-vX.Y.Z-green`) **and** the bottom
-      "Current version: **X.Y.Z**" line
-- [ ] `SECURITY.md` — supported-versions table covers the current minor (on minor bumps)
+| Raise | When | Examples |
+|---|---|---|
+| **MAJOR** (2.0.0) | Updating needs something from them, or breaks something they use | a setting is renamed or newly required, a port or data folder moves, going back to the older version would not work, an API path that tokens use is removed or changed |
+| **MINOR** (1.1.0) | The app can do something new, or a page works differently | a new page, button, setting or optional environment variable, a redesign |
+| **PATCH** (1.0.1) | Nothing new to learn | bug fixes, wording, speed, library and security updates |
+
+- A feature is never a PATCH, however small. (0.14.2 and 0.18.2 were features.)
+- A MAJOR release starts its changelog entry with what to do before updating.
+- Pull requests do not touch the number. They add a line under `[Unreleased]` in
+  `CHANGELOG.md`, and the release picks the number from what is listed there.
+- A published number is never reused. A bad release is fixed by the next PATCH.
+- Only the newest release gets fixes.
+- Releases before 1.0.0 did not follow these rules and keep their numbers.
+
+## 1. Set the version
+
+- [ ] `python scripts/version.py set X.Y.Z`. It edits `VERSION`, `frontend/package.json`
+      and its lockfile, `backend/app/main.py` and both places in `README.md`, and dates
+      the `[Unreleased]` changelog entry. It refuses a lower number or an empty entry.
+- [ ] On a MAJOR release, update the supported-versions table in `SECURITY.md`
+
+CI runs `python scripts/version.py check`, so a place that disagrees fails the pull request.
 
 ## 2. Content surfaces (judgment — update what the release changed)
 
-- [ ] `CHANGELOG.md` — new `[x.y.z] - YYYY-MM-DD` entry (every release)
+- [ ] `CHANGELOG.md` — read the entry as a user would (every release)
 - [ ] `README.md` feature list / tech stack / env-var table / architecture tree —
       if the release added features, env vars, routers, or changed Docker bases/ports
 - [ ] `.env.example` — if env vars were added/changed
@@ -78,6 +93,4 @@ PR that forgets one of them fails CI.
 
 ## Backlog / known gaps
 
-- Onboarding + login screenshots last captured for v0.7.9 — recapture at the next
-  UI-heavy release (`-g "capture onboarding screenshots"`)
 - No PR template / no e2e README (low priority)

@@ -48,7 +48,7 @@ export interface Kid {
   badges: string[];
   enable_notifications: boolean;
   google_email?: string;
-  /** Accent color for the whole family (v0.20.0): an id from theme/colors.ts. */
+  /** Accent color for the whole family (v1.0.0): an id from theme/colors.ts. */
   color?: string | null;
   /** Big pictures and read-aloud on the chore list, for kids who don't read yet. */
   picture_mode?: boolean;

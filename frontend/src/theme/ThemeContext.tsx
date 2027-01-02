@@ -31,7 +31,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 // Storage keys
 const THEME_MODE_KEY = 'kidschores-theme-mode';
-// Until v0.20.0 colors were kept per device; still read for a kid without a family color.
+// Until v1.0.0 colors were kept per device; still read for a kid without a family color.
 const KID_COLORS_KEY = 'kidschores-kid-colors';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -116,7 +116,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const getKidColor = (kidId: string, _kidName: string): KidColorValue => {
     if (familyColors[kidId]) return toValue(familyColors[kidId]);
-    // A color picked on this device before v0.20.0 (legacy ids resolve in colors.ts)
+    // A color picked on this device before v1.0.0 (legacy ids resolve in colors.ts)
     if (kidId in kidColorMap) {
       return toValue(kidColorMap[kidId]);
     }

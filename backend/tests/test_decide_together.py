@@ -1,4 +1,4 @@
-"""v0.20.0: several parent decisions in one call, and a chore sent back can be done again."""
+"""v1.0.0: several parent decisions in one call, and a chore sent back can be done again."""
 from conftest import auth, make_kid, make_kid_account
 
 

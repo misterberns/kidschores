@@ -1,4 +1,4 @@
-/* The app frame, Home, Chores and Rewards (v0.20.0). Controls are 48px, text sits on
+/* The app frame, Home, Chores and Rewards (v1.0.0). Controls are 48px, text sits on
    tokens that pass 4.5:1 in both themes, and a kid's color comes in as --kid-accent. */
 @layer components {
   /* ---- frame ---- */

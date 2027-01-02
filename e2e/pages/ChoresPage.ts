@@ -1,7 +1,7 @@
 import { Page, Locator, expect } from '@playwright/test';
 
 /**
- * Page Object Model for the Chores page (v0.20.0)
+ * Page Object Model for the Chores page (v1.0.0)
  *
  * "Today" shows one kid's chores in three groups (To do, Waiting for a parent, Done);
  * a tap on the circle marks a chore done and is sent five seconds later, unless undone.

@@ -50,7 +50,7 @@ def ensure_columns():
             ))
         kid_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(kids)"))]
         if "color" not in kid_cols:
-            # v0.20.0: the kid's color moved from each browser to the family.
+            # v1.0.0: the kid's color moved from each browser to the family.
             # NULL until backfill_kid_colors() runs later in startup.
             conn.execute(text("ALTER TABLE kids ADD COLUMN color VARCHAR(20)"))
         if "picture_mode" not in kid_cols:

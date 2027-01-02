@@ -4,12 +4,10 @@
 
 | Version | Supported |
 |---------|-----------|
-| 0.19.x  | Yes       |
-| 0.18.x  | No        |
-| 0.17.x  | No        |
-| 0.16.x  | No        |
-| 0.15.x  | No        |
-| < 0.15  | No        |
+| 1.x     | Yes       |
+| < 1.0   | No        |
+
+Fixes go into the newest 1.x release. Update to it to get them.
 
 ## Reporting a Vulnerability
 
