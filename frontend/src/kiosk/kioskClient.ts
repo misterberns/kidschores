@@ -45,6 +45,7 @@ export interface KioskKid {
   id: string;
   name: string;
   points: number;
+  color?: string | null;
   chores: TodaysChore[];
 }
 

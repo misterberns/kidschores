@@ -4,7 +4,7 @@ import { getAuthApiContext, authenticatePage } from '../fixtures/cached-auth';
 import { createKidSession, authenticatePageAsKid, KidSession } from '../fixtures/kid-auth';
 
 /**
- * Problem reports (v0.17.0) — a KID submits from the Home footer (zero 403s
+ * Problem reports (v0.17.0) — a KID submits from the account menu (zero 403s
  * along the way), the report lands on the parent's Reports tab with the
  * auto-attached context, and mark-reviewed hides it from the default view.
  */
@@ -26,7 +26,7 @@ test.describe('Problem reports', () => {
     session = await createKidSession(playwright, kid.id);
   });
 
-  test('kid submits a report from the Home footer with zero 403s', async ({ page }) => {
+  test('kid submits a report from the account menu with zero 403s', async ({ page }) => {
     const forbidden: string[] = [];
     page.on('response', (resp) => {
       if (resp.status() === 403) forbidden.push(resp.url());
@@ -34,6 +34,7 @@ test.describe('Problem reports', () => {
 
     await authenticatePageAsKid(page, session);
 
+    await page.getByTestId('account-button').click();
     await page.getByTestId('report-problem-button').click();
     await expect(page.getByTestId('report-problem-modal')).toBeVisible();
     await page.getByTestId('report-problem-input').fill(REPORT_TEXT);

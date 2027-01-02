@@ -78,7 +78,7 @@ export function InstallAppBanner() {
           onClick={dismiss}
           aria-label="Dismiss install banner"
           data-testid="install-banner-dismiss"
-          className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-accent transition-colors shrink-0"
+          className="grid place-items-center w-11 h-11 -my-2 -mr-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-accent transition-colors shrink-0"
         >
           <X size={16} />
         </button>

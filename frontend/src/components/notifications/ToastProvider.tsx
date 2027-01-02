@@ -7,7 +7,10 @@ export function ToastProvider() {
   return (
     <Toaster
       theme={isDark ? 'dark' : 'light'}
-      position="top-center"
+      // Above the undo bar (styles/today.css), never over the header buttons
+      position="bottom-center"
+      offset={{ bottom: 92 }}
+      mobileOffset={{ bottom: 158 }}
       expand={false}
       richColors
       closeButton

@@ -129,9 +129,10 @@ test.describe('Rewards Page', () => {
       await authenticatedPage.goto('/admin');
       await authenticatedPage.waitForLoadState('networkidle');
 
-      // Should show pending reward in approvals tab
-      await expect(authenticatedPage.getByText(kidName)).toBeVisible();
-      await expect(authenticatedPage.getByText(/wants a reward/i)).toBeVisible();
+      // Who, what and how much
+      const request = authenticatedPage.getByTestId(`approval-reward-${rewardId}`);
+      await expect(request.getByText(rewardName)).toBeVisible();
+      await expect(request.getByText(`${kidName} wants this · 50 points`)).toBeVisible();
     });
   });
 
@@ -140,16 +141,22 @@ test.describe('Rewards Page', () => {
       await rewardsPage.goto();
       await rewardsPage.waitForRewardsToLoad();
 
-      // 100 points, 50 cost - should be affordable
-      expect(await rewardsPage.canKidAfford(rewardName, 100)).toBe(true);
+      // 100 points, 50 cost
+      expect(await rewardsPage.canRedeem(rewardName)).toBe(true);
     });
 
-    test('should not allow redeem when kid lacks points', async ({ authenticatedPage }) => {
-      // Need to navigate to the rewards page first
+    test('a reward out of reach can be saved for', async ({ authenticatedPage, authApiContext }) => {
+      await authApiContext.put(`/api/rewards/${rewardId}`, { data: { cost: 400 } });
       await rewardsPage.goto();
       await rewardsPage.waitForRewardsToLoad();
 
-      expect(await rewardsPage.canKidAfford(rewardName, 25)).toBe(false);
+      expect(await rewardsPage.canRedeem(rewardName)).toBe(false);
+      await authenticatedPage.getByTestId(`save-btn-${rewardId}`).click();
+      await expect(authenticatedPage.getByText('Saving for it')).toBeVisible();
+
+      const { goals } = await (await authApiContext.get(`/api/goals/${kidId}`)).json();
+      expect(goals).toHaveLength(1);
+      expect(goals[0]).toMatchObject({ name: rewardName, target_points: 400 });
     });
   });
 });

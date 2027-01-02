@@ -1,7 +1,7 @@
 """Approvals API endpoints - pending chore/reward approvals."""
 import logging
 from typing import List
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
 
 logger = logging.getLogger(__name__)
@@ -11,8 +11,11 @@ from ..deps import require_parent
 from ..models import ChoreClaim, RewardClaim, Kid, Chore, Reward, User
 from ..schemas import (
     PendingApprovalsResponse, ChoreClaimResponse, RewardClaimResponse,
-    PendingCountResponse, ApprovalHistoryItem,
+    PendingCountResponse, ApprovalHistoryItem, ChoreApproveRequest,
+    DecisionResult, DecisionsRequest, DecisionsResponse, RewardApproveRequest,
 )
+from .chores import approve_chore, disapprove_chore
+from .rewards import approve_reward, disapprove_reward
 
 router = APIRouter()
 
@@ -68,6 +71,38 @@ def get_pending_count(db: Session = Depends(get_db), _user: User = Depends(requi
         "rewards": reward_count,
         "total": chore_count + reward_count
     }
+
+
+@router.post("/decide", response_model=DecisionsResponse)
+def decide(
+    request: DecisionsRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_parent),
+):
+    """Settle several requests in one call, one after the other.
+
+    "Approve all" as parallel calls would add to the same kid's points at the same
+    time and could lose some. One that fails (already decided, not enough points)
+    does not stop the rest.
+    """
+    results = []
+    for d in request.decisions:
+        try:
+            if d.kind == "chore":
+                body = ChoreApproveRequest(kid_id=d.kid_id)
+                if d.approve:
+                    approve_chore(d.id, body, background_tasks, db, admin)
+                else:
+                    disapprove_chore(d.id, body, db, admin)
+            else:
+                decide_reward = approve_reward if d.approve else disapprove_reward
+                decide_reward(d.id, RewardApproveRequest(kid_id=d.kid_id), db, admin)
+            results.append(DecisionResult(ok=True))
+        except HTTPException as e:
+            db.rollback()
+            results.append(DecisionResult(ok=False, detail=str(e.detail)))
+    return DecisionsResponse(results=results)
 
 
 @router.get("/history", response_model=List[ApprovalHistoryItem])

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Check, Clock, Maximize, Power, ShieldCheck, Star } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { KidAvatar } from '../components/KidAvatar';
+import { useTheme } from '../theme';
 import { DynamicIcon } from '../components/DynamicIcon';
 import { Confetti } from '../components/celebrations';
 import type { TodaysChore } from '../api/client';
@@ -361,6 +362,8 @@ export function Kiosk() {
     refetchInterval: REFRESH_MS,
     retry: (count, err) => !isKioskAuthError(err) && count < 2,
   });
+  const { setFamilyColors } = useTheme();
+  useEffect(() => { if (data) setFamilyColors(data.kids); }, [data, setFamilyColors]);
 
   const backToPicker = useCallback(() => {
     setWho(null);

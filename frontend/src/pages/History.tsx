@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react';
-import { useAuth } from '../auth';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
@@ -17,8 +16,9 @@ import {
   Clock,
   XCircle,
 } from 'lucide-react';
-import { kidsApi, historyApi } from '../api/client';
-import type { HistoryItem, Analytics } from '../api/client';
+import { historyApi } from '../api/client';
+import type { HistoryItem, Analytics, Kid } from '../api/client';
+import { plural } from '../utils/plural';
 import { useToast } from '../hooks/useToast';
 import { Button, Tab, TabList } from '../components/ui';
 import { DynamicIcon } from '../components/DynamicIcon';
@@ -177,7 +177,7 @@ function CategoryChart({ categoryStats }: { categoryStats: Analytics['category_s
           <div key={cat.category_id || 'uncategorized'}>
             <div className="flex items-center justify-between text-sm mb-1">
               <span className="text-text-primary">{cat.category_name}</span>
-              <span className="text-text-muted">{cat.count} chores</span>
+              <span className="text-text-muted">{plural(cat.count, 'chore')}</span>
             </div>
             <div className="h-2 bg-bg-accent rounded-full overflow-hidden">
               <motion.div
@@ -313,25 +313,14 @@ function CalendarView({ dailyStats, monthOffset, setMonthOffset }: {
   );
 }
 
-export function History() {
+/** Stats, calendar and list for one kid. Shown on the kid's page (pages/KidPage.tsx). */
+export function History({ kid }: { kid: Kid }) {
   const toast = useToast();
-  const [selectedKid, setSelectedKid] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('stats');
   const [page, setPage] = useState(1);
   const [monthOffset, setMonthOffset] = useState(0);
 
-  // Fetch kids
-  const { role, kidId } = useAuth();
-  const { data: kids = [] } = useQuery({
-    queryKey: ['kids'],
-    queryFn: () => kidsApi.list().then(res => res.data),
-  });
-
-  // Kid sessions are pinned to their own kid (require_kid_access 403s siblings).
-  const activeKid = role === 'kid' && kidId
-    ? kids.find(k => k.id === kidId)
-    : (selectedKid ? kids.find(k => k.id === selectedKid) : kids[0]);
-  const activeKidId = activeKid?.id;
+  const activeKidId = kid.id;
 
   // Fetch analytics — extend range when calendar navigates to past months
   const analyticsDays = useMemo(() => {
@@ -365,7 +354,7 @@ export function History() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${activeKid?.name || 'kid'}_chore_history.csv`;
+      a.download = `${kid.name}_chore_history.csv`;
       a.click();
       window.URL.revokeObjectURL(url);
       toast.success('History exported successfully');
@@ -375,60 +364,27 @@ export function History() {
     }
   };
 
-  if (!activeKid) {
-    return (
-      <div className="text-center py-12">
-        <HistoryIcon size={48} className="mx-auto text-text-muted mb-4" />
-        <h2 className="text-xl font-bold text-text-primary">No Kids Yet</h2>
-        <p className="text-text-secondary mt-2">Add kids from the Parent section to get started.</p>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold flex items-center gap-2 text-text-primary">
-          <HistoryIcon size={24} className="text-primary-500" />
-          History & Stats
-        </h2>
-        <Button variant="outline" onClick={handleExport} aria-label="Export history as CSV">
+        <h2 className="text-lg font-bold text-text-primary">History & Stats</h2>
+        <Button variant="outline" onClick={handleExport} className="min-h-11" aria-label="Export history as CSV">
           <Download size={18} />
           <span className="hidden sm:inline">Export</span>
         </Button>
       </div>
 
-      {/* Kid selector */}
-      {kids.length > 1 && (
-        <TabList label="Select kid">
-          {kids.map(kid => (
-            <Tab
-              key={kid.id}
-              selected={activeKidId === kid.id}
-              onClick={() => {
-                setSelectedKid(kid.id);
-                setPage(1);
-                setMonthOffset(0);
-              }}
-            >
-              {kid.name}
-            </Tab>
-          ))}
-        </TabList>
-      )}
-
       {/* View toggle */}
       <TabList label="View mode" className="pb-0">
-        <Tab shape="soft" selected={viewMode === 'stats'} onClick={() => setViewMode('stats')}>
+        <Tab shape="soft" className="min-h-11" selected={viewMode === 'stats'} onClick={() => setViewMode('stats')}>
           <BarChart3 size={16} />
           Stats
         </Tab>
-        <Tab shape="soft" selected={viewMode === 'calendar'} onClick={() => setViewMode('calendar')}>
+        <Tab shape="soft" className="min-h-11" selected={viewMode === 'calendar'} onClick={() => setViewMode('calendar')}>
           <Calendar size={16} />
           Calendar
         </Tab>
-        <Tab shape="soft" selected={viewMode === 'list'} onClick={() => setViewMode('list')}>
+        <Tab shape="soft" className="min-h-11" selected={viewMode === 'list'} onClick={() => setViewMode('list')}>
           <List size={16} />
           List
         </Tab>
@@ -512,7 +468,7 @@ export function History() {
                     <DynamicIcon icon={chore.chore_icon} size={20} className="text-text-secondary" />
                     <div className="flex-1">
                       <p className="font-medium text-text-primary">{chore.chore_name}</p>
-                      <p className="text-sm text-text-muted">{chore.count} times</p>
+                      <p className="text-sm text-text-muted">{plural(chore.count, 'time')}</p>
                     </div>
                     <span className="flex items-center gap-1 text-accent-500">
                       <Star size={14} fill="currentColor" />

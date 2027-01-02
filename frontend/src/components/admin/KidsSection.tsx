@@ -7,39 +7,35 @@ import { useToast } from '../../hooks/useToast';
 import { FormInput } from './FormElements';
 import { EntityCard } from './EntityCard';
 import { DeleteConfirmModal } from './DeleteConfirmModal';
-import { KidAvatar } from '../KidAvatar';
 import { useTheme } from '../../theme';
+import { KidRing } from '../today/parts';
 import { kidColorPalette } from '../../theme/colors';
 
-/** Per-device avatar personalization (UX-REVIEW §4.6) — color + emoji stored
-    in ThemeContext/localStorage; applies immediately, no save needed. */
-function AvatarPicker({ kid }: { kid: Kid }) {
-  const { getKidColor, setKidColor } = useTheme();
-  const currentColor = getKidColor(kid.id, kid.name);
-
+/** Saved with the rest of the form, for everyone in the family. */
+function ColorPicker({ name, value, onChange }: { name: string; value: string; onChange: (id: string) => void }) {
   return (
     <div className="mb-3">
-      <label className="block text-sm font-medium mb-1 text-text-secondary">
-        Avatar color <span className="text-text-muted">(saved on this device)</span>
-      </label>
-      <div className="flex items-start gap-3">
-        <KidAvatar kidId={kid.id} kidName={kid.name} size="lg" className="mt-1" />
-        <div className="flex-1">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Avatar color">
-            {kidColorPalette.map(color => (
-              <button
-                key={color.id}
-                type="button"
-                aria-label={`Color ${color.id}`}
-                aria-pressed={currentColor.id === color.id}
-                onClick={() => setKidColor(kid.id, color.id)}
-                className={`w-7 h-7 rounded-full transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary-500/40 ${
-                  currentColor.id === color.id ? 'ring-2 ring-offset-2 ring-text-primary' : ''
-                }`}
+      <p className="block text-sm font-medium mb-1 text-text-secondary">
+        Color <span className="text-text-muted">(for the whole family)</span>
+      </p>
+      <div className={`flex items-center gap-3 kid-${value}`}>
+        <KidRing name={name || '?'} done={2} total={3} />
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Color">
+          {kidColorPalette.map(color => (
+            <button
+              key={color.id}
+              type="button"
+              aria-label={color.name}
+              aria-pressed={value === color.id}
+              onClick={() => onChange(color.id)}
+              className="w-11 h-11 grid place-items-center rounded-full"
+            >
+              <span
+                className={`w-7 h-7 rounded-full ${value === color.id ? 'ring-2 ring-offset-2 ring-offset-bg-surface ring-text-primary' : ''}`}
                 style={{ backgroundColor: color.accent }}
               />
-            ))}
-          </div>
+            </button>
+          ))}
         </div>
       </div>
     </div>
@@ -89,6 +85,9 @@ function AddKidForm({ onClose }: { onClose: () => void }) {
 function EditKidForm({ kid, onClose }: { kid: Kid; onClose: () => void }) {
   const [name, setName] = useState(kid.name);
   const [googleEmail, setGoogleEmail] = useState(kid.google_email || '');
+  const { getKidColor } = useTheme();
+  const [color, setColor] = useState(getKidColor(kid.id, kid.name).id);
+  const [pictureMode, setPictureMode] = useState(!!kid.picture_mode);
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
@@ -118,10 +117,22 @@ function EditKidForm({ kid, onClose }: { kid: Kid; onClose: () => void }) {
         onChange={(e) => setGoogleEmail(e.target.value)}
         placeholder="kid@gmail.com"
       />
-      <AvatarPicker kid={kid} />
+      <ColorPicker name={name} value={color} onChange={setColor} />
+      <label className="flex items-center gap-3 min-h-12 cursor-pointer">
+        <input
+          type="checkbox"
+          className="w-5 h-5 accent-primary-500"
+          checked={pictureMode}
+          onChange={(e) => setPictureMode(e.target.checked)}
+        />
+        <span>
+          <span className="block font-medium text-text-primary">Big pictures</span>
+          <span className="block text-sm text-text-muted">For kids who don't read yet: large icons and a read-aloud button on the chore list.</span>
+        </span>
+      </label>
       <div className="flex gap-2 mt-4">
         <button
-          onClick={() => mutation.mutate({ name, google_email: googleEmail || undefined })}
+          onClick={() => mutation.mutate({ name, google_email: googleEmail || undefined, color, picture_mode: pictureMode })}
           disabled={!name || mutation.isPending}
           className="flex-1 btn btn-primary"
         >

@@ -44,9 +44,7 @@ test.describe('Chore Lifecycle Workflow', () => {
 
     await choresPage.claimChore('Clean Room', 'Emma');
 
-    // Note: The Chores page shows "pending" status for all chores because
-    // GET /chores doesn't return claim status. The claim was made - verify via API.
-    // expect(await choresPage.isChoreClaimed('Clean Room')).toBe(true);
+    expect(await choresPage.getChoreStatus('Clean Room')).toBe('claimed');
 
     // Step 4: Parent approves the chore
     await adminPage.goto();
@@ -80,6 +78,11 @@ test.describe('Chore Lifecycle Workflow', () => {
     // Parent disapproves
     await adminPage.goto();
     await adminPage.disapproveChore('Emma');
+
+    // It is back on the kid's list and can be done again
+    await choresPage.goto();
+    await choresPage.waitForChoresToLoad();
+    expect(await choresPage.getChoreStatus('Clean Room')).toBe('pending');
 
     // Verify Emma has 0 points
     await homePage.goto();

@@ -186,13 +186,21 @@ test.describe('Keyboard Navigation', () => {
   });
 });
 
-test.describe('Header version chip (v0.17.0)', () => {
-  test('version chip is visible in the header on every page', async ({ page, playwright }) => {
+test.describe('Account menu', () => {
+  test('holds the version, the theme switch and sign out', async ({ page, playwright }) => {
     await authenticatePage(page, playwright);
 
-    const chip = page.getByTestId('version-chip').first();
-    await expect(chip).toBeVisible();
-    await expect(chip).toHaveText(/^v\d+\.\d+\.\d+$/);
+    await page.getByTestId('account-button').click();
+    const menu = page.getByTestId('account-menu');
+    await expect(menu.getByTestId('version-chip')).toHaveText(/^v\d+\.\d+\.\d+$/);
+    await expect(menu.getByRole('button', { name: 'Sign out' })).toBeVisible();
+
+    await menu.getByTestId('theme-mode-light').click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(page.getByTestId('account-button')).toBeFocused();
   });
 });
 

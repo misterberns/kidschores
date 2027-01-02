@@ -172,7 +172,7 @@ export default function NotificationSettings() {
 
       {/* Information Card */}
       <div className="card p-6 bg-secondary-500/10 border-secondary-500/30">
-        <h3 className="font-semibold text-secondary-600 dark:text-secondary-400 mb-2">
+        <h3 className="font-semibold text-secondary-700 dark:text-secondary-400 mb-2">
           About Push Notifications
         </h3>
         <ul className="text-sm text-text-secondary space-y-1 list-disc list-inside">
@@ -180,7 +180,6 @@ export default function NotificationSettings() {
           <li>Kids receive notifications when their chores are approved</li>
           <li>Badge unlocks trigger a celebration notification</li>
           <li>Streak milestones (7, 14, 30+ days) notify the whole family</li>
-          <li>Daily reminders can be configured (coming soon)</li>
         </ul>
       </div>
 

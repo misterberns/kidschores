@@ -84,12 +84,12 @@ export interface KidColor {
 }
 
 export const kidColorPalette: KidColor[] = [
-  { id: 'cyan',    name: 'Cyan',    className: 'kid-cyan',    accent: '#38BDF8', accentLight: '#0284C7' },
+  { id: 'cyan',    name: 'Cyan',    className: 'kid-cyan',    accent: '#38BDF8', accentLight: '#0273AD' },
   { id: 'violet',  name: 'Violet',  className: 'kid-violet',  accent: '#A78BFA', accentLight: '#7C3AED' },
-  { id: 'magenta', name: 'Magenta', className: 'kid-magenta', accent: '#FB6FB1', accentLight: '#DB2777' },
-  { id: 'lime',    name: 'Lime',    className: 'kid-lime',    accent: '#A3E635', accentLight: '#4D7C0F' },
-  { id: 'coral',   name: 'Coral',   className: 'kid-coral',   accent: '#FF7A6B', accentLight: '#EA580C' },
-  { id: 'amber',   name: 'Amber',   className: 'kid-amber',   accent: '#FBBF24', accentLight: '#D97706' },
+  { id: 'magenta', name: 'Magenta', className: 'kid-magenta', accent: '#FB6FB1', accentLight: '#C81E6B' },
+  { id: 'lime',    name: 'Lime',    className: 'kid-lime',    accent: '#A3E635', accentLight: '#456F0D' },
+  { id: 'coral',   name: 'Coral',   className: 'kid-coral',   accent: '#FF7A6B', accentLight: '#BF3F0B' },
+  { id: 'amber',   name: 'Amber',   className: 'kid-amber',   accent: '#FBBF24', accentLight: '#9A5B00' },
 ];
 
 // Pre-redesign color ids stored in localStorage map onto the new palette.

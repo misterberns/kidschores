@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 from ..database import get_db
 from ..deps import require_auth, require_parent, require_kid_access, get_user_kid
 from ..models import Kid, Chore, ChoreClaim, DailyMultiplier, User
+from ..services.kid_colors import KID_COLORS, free_color
 from ..timeutil import local_day_bounds_utc
 from ..schemas import (
     KidCreate, KidUpdate, KidResponse, KidStats, PointsAdjustRequest,
@@ -41,6 +42,9 @@ def list_kids(db: Session = Depends(get_db), user: User = Depends(require_auth))
 def create_kid(kid: KidCreate, db: Session = Depends(get_db), _admin: User = Depends(require_parent)):
     """Create a new kid."""
     db_kid = Kid(**kid.model_dump())
+    if db_kid.color is None:
+        used = [c for (c,) in db.query(Kid.color).all() if c]
+        db_kid.color = free_color(used, KID_COLORS[0])
     db.add(db_kid)
     db.commit()
     db.refresh(db_kid)
@@ -65,6 +69,8 @@ def update_kid(kid_id: str, kid_update: KidUpdate, db: Session = Depends(get_db)
 
     update_data = kid_update.model_dump(exclude_unset=True)
     for field, value in update_data.items():
+        if field in ("color", "picture_mode") and value is None:
+            continue  # both always have a value; null means "leave it"
         setattr(kid, field, value)
 
     db.commit()

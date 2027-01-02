@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from '../api/client';
+import { flushPending } from '../pending/pendingActions';
 
 // Types
 interface User {
@@ -23,6 +24,8 @@ interface Kid {
   id: string;
   name: string;
   points: number;
+  color?: string | null;
+  picture_mode?: boolean;
 }
 
 interface AuthState {
@@ -252,6 +255,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [checkAuth]);
 
   const logout = () => {
+    flushPending(true);
     // Best-effort server-side revocation of THIS device's refresh token
     // (v0.15.0 — /auth/logout denylists its jti). Fire-and-forget: local
     // logout must never block on the network.

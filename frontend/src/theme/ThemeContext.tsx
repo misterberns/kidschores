@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, useEffect, type ReactNode } from 'react';
 import { lightTheme, darkTheme, type ThemeColors, kidColorPalette, getKidColor as getKidColorById } from './colors';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -22,9 +22,8 @@ interface ThemeContextValue {
   // Colors
   colors: ThemeColors;
 
-  // Kid colors (per-kid customization)
-  kidColors: Record<string, KidColorValue>;
-  setKidColor: (kidId: string, colorId: string) => void;
+  // Kid colors, chosen in the Parent section and shared by the whole family
+  setFamilyColors: (kids: { id: string; color?: string | null }[]) => void;
   getKidColor: (kidId: string, kidName: string) => KidColorValue;
 }
 
@@ -32,6 +31,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 // Storage keys
 const THEME_MODE_KEY = 'kidschores-theme-mode';
+// Until v0.20.0 colors were kept per device; still read for a kid without a family color.
 const KID_COLORS_KEY = 'kidschores-kid-colors';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -47,7 +47,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return 'dark';
   });
 
-  const [kidColorMap, setKidColorMap] = useState<Record<string, string>>(() => {
+  const [familyColors, setFamilyColorMap] = useState<Record<string, string>>({});
+
+  const [kidColorMap] = useState<Record<string, string>>(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem(KID_COLORS_KEY);
       if (stored) {
@@ -94,11 +96,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(THEME_MODE_KEY, newMode);
   };
 
-  const setKidColor = (kidId: string, colorId: string) => {
-    const newColors = { ...kidColorMap, [kidId]: colorId };
-    setKidColorMap(newColors);
-    localStorage.setItem(KID_COLORS_KEY, JSON.stringify(newColors));
-  };
+  const setFamilyColors = useCallback((kids: { id: string; color?: string | null }[]) => {
+    setFamilyColorMap((old) => {
+      const changed = kids.filter((k) => k.color && old[k.id] !== k.color);
+      return changed.length ? { ...old, ...Object.fromEntries(changed.map((k) => [k.id, k.color!])) } : old;
+    });
+  }, []);
 
   const toValue = (colorId: string): KidColorValue => {
     const colorInfo = getKidColorById(colorId);
@@ -112,7 +115,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   };
 
   const getKidColor = (kidId: string, _kidName: string): KidColorValue => {
-    // If kid has a custom color, use it (legacy ids resolve in colors.ts)
+    if (familyColors[kidId]) return toValue(familyColors[kidId]);
+    // A color picked on this device before v0.20.0 (legacy ids resolve in colors.ts)
     if (kidId in kidColorMap) {
       return toValue(kidColorMap[kidId]);
     }
@@ -131,10 +135,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setMode,
     isDark,
     colors,
-    kidColors: Object.fromEntries(
-      Object.entries(kidColorMap).map(([id, colorId]) => [id, toValue(colorId)])
-    ),
-    setKidColor,
+    setFamilyColors,
     getKidColor,
   };
 

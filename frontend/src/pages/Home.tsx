@@ -1,254 +1,248 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
-import { Navigate } from 'react-router-dom';
-import { Award, AlertCircle, Sparkle } from 'lucide-react';
-import { kidsApi } from '../api/client';
+import { Link, Navigate } from 'react-router-dom';
+import { AlertCircle, Check, Flame, Sparkle } from 'lucide-react';
+import type { Kid, SavingsGoal } from '../api/client';
 import { useAuth } from '../auth';
-import type { Kid } from '../api/client';
-import { useTheme } from '../theme';
-import { useReducedMotion } from '../hooks/useReducedMotion';
-import { staggerContainer, cardVariants, smoothTransition } from '../utils/animations';
+import { PageHeader, AccountButton, HeaderBell } from '../components/shell/Shell';
+import { KidPhoto } from '../components/shell/transitions';
 import { AnimatedPoints } from '../components/AnimatedPoints';
-import { SkeletonKidCardList } from '../components/skeletons';
-import { LevelBadge } from '../components/gamification/LevelBadge';
-import { DailyProgress } from '../components/DailyProgress';
-import { StreakDisplay } from '../components/StreakDisplay';
-import { BadgeDisplay } from '../components/gamification/BadgeDisplay';
 import { BadgeCelebration } from '../components/celebrations/BadgeCelebration';
 import { GoalCelebration } from '../components/celebrations/GoalCelebration';
-import { GoalRing, useGoals } from '../components/goals/GoalRing';
-import type { SavingsGoal } from '../api/client';
+import { useGoals } from '../components/goals/GoalRing';
 import { InstallAppBanner } from '../components/InstallAppBanner';
-import { ReportProblemButton } from '../components/feedback/ReportProblemButton';
+import { SkeletonKidCardList } from '../components/skeletons';
+import { NeedsYou } from '../components/today/NeedsYou';
+import { BigRing, ChoreRow, GoalBar, IconTile, KidRing, Section, SpeakButton, byStatus, dayText, useKidClass } from '../components/today/parts';
+import { claimChore, useKids, useTodayFor, type Today } from '../hooks/useFamily';
+import { useIsWide } from '../hooks/useMediaQuery';
+import { plural } from '../utils/plural';
 
-function KidCard({ kid, index }: { kid: Kid; index: number }) {
-  const { getKidColor } = useTheme();
-  const kidColor = getKidColor(kid.id, kid.name);
-  const prefersReducedMotion = useReducedMotion();
-  // Shared with GoalRing (same query key — one fetch): supplies the kid's REAL
-  // points_per_dollar for the $ line, which was hardcoded /100 before v0.16.
-  const { data: goalsData } = useGoals(kid.id);
-  const pointsPerDollar = goalsData?.points_per_dollar ?? 100;
+function today() {
+  return new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+}
 
-  const cardMotionProps = prefersReducedMotion
-    ? {}
-    : {
-        variants: cardVariants,
-        initial: 'hidden',
-        animate: 'visible',
-        whileHover: 'hover',
-        whileTap: 'tap',
-        custom: index,
-        transition: { delay: index * 0.06, ...smoothTransition },
-      };
+/** A kid at a glance. Tapping the top opens that kid's own page. */
+function KidCard({ day, wide }: { day: Today; wide: boolean }) {
+  const kidClass = useKidClass();
+  const { kid, rows, done, total } = day;
+  const top = (
+    <span className="kc-kid-top">
+      <KidPhoto id={kid.id}>
+        <KidRing name={kid.name} done={done} total={total} />
+      </KidPhoto>
+      <span className="kc-kid-name">
+        <b data-testid={`kid-name-${kid.id}`}>{kid.name}</b>
+        <small>{day.isLoading ? 'Loading…' : wide && total > done ? `${done} of ${total} done` : dayText(day)}</small>
+      </span>
+      <span className="kc-kid-points">
+        <span data-testid={`kid-points-${kid.id}`}>
+          <AnimatedPoints value={kid.points} showIcon={false} />
+        </span>
+        <small>points</small>
+      </span>
+    </span>
+  );
+
+  if (!wide) {
+    return (
+      <Link to={`/kids/${kid.id}`} className={`card kc-card kc-kid ${kidClass(kid)}`} data-testid={`kid-card-${kid.id}`}>
+        {top}
+        <GoalBar kid={kid} line />
+      </Link>
+    );
+  }
+  return (
+    <section className={`card kc-card kc-kid kc-col ${kidClass(kid)}`} data-testid={`kid-card-${kid.id}`} aria-label={kid.name}>
+      <Link to={`/kids/${kid.id}`}>{top}</Link>
+      <ul className="kc-list">
+        {[...rows].sort(byStatus).map((c) => (
+          <ChoreRow key={c.id} chore={c} kid={kid} compact />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ParentHome({ kids }: { kids: Kid[] }) {
+  const wide = useIsWide();
+  const days = useTodayFor(kids);
+  return (
+    <>
+      <NeedsYou
+        wide={wide}
+        caughtUp={
+          <div className="card kc-card kc-caught-up">
+            <Check size={24} aria-hidden="true" />
+            <b>You're all caught up</b>
+          </div>
+        }
+      />
+      {wide ? <h2 className="sr-only">Today</h2> : <Section title="Today" />}
+      <div className={wide ? 'kc-cols' : 'kc-stack'}>
+        {days.map((day) => (
+          <KidCard key={day.kid.id} day={day} wide={wide} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+function KidHome({ kid }: { kid: Kid }) {
+  const kidClass = useKidClass();
+  const [day] = useTodayFor([kid]);
+  const { rows, done, total } = day;
+  const next = rows.find((c) => c.status === 'pending');
+  const left = total - done;
+  const streak = kid.overall_chore_streak;
+  const worth = next ? plural(Math.round(next.default_points * (kid.points_multiplier || 1)), 'point') : '';
 
   return (
-    <motion.div
-      data-testid={`kid-card-${kid.id}`}
-      className={`kid-card ${kidColor.className} p-5`}
-      {...cardMotionProps}
-    >
-      {/* Header: avatar ring + name + level, streak on the right */}
-      <div className="flex items-center gap-3 mb-4">
-        <div
-          aria-hidden="true"
-          className="kid-avatar-ring w-10 h-10 rounded-xl flex items-center justify-center font-display font-bold text-lg"
-        >
-          {kid.name.charAt(0).toUpperCase()}
-        </div>
-        <h2
-          className="text-xl font-bold text-text-primary"
-          data-testid={`kid-name-${kid.id}`}
-        >
-          {kid.name}
-        </h2>
-        <LevelBadge
-          points={Math.floor(kid.points)}
-          size="sm"
-          showProgress={false}
-          showName={false}
-        />
-        <div className="ml-auto">
-          <StreakDisplay kidId={kid.id} compact />
-        </div>
-      </div>
-
-      {/* Points — accent-tinted display numerals */}
-      <div className="flex items-baseline gap-2">
-        <span
-          className="stat-number text-5xl font-bold kid-accent-text"
-          data-testid={`kid-points-${kid.id}`}
-        >
-          <AnimatedPoints value={Math.floor(kid.points)} size="xl" showIcon={false} />
+    <div className={`kc-narrow ${kidClass(kid)}`} data-testid={`kid-card-${kid.id}`}>
+      <Link to={`/kids/${kid.id}`} className="card kc-card kc-day" aria-label={`${dayText(day)}. Open my page`}>
+        <KidPhoto id={kid.id}>
+          <BigRing done={done} total={total} />
+        </KidPhoto>
+        <span>
+          <b>
+            {day.isLoading
+              ? 'Loading…'
+              : day.isError || total === 0
+                ? dayText(day)
+                : left === 0
+                  ? 'All done. Nice work.'
+                  : left === 1
+                    ? 'One left today'
+                    : `${left} left today`}
+          </b>
+          {streak > 0 && (
+            <small>
+              <Flame size={18} aria-hidden="true" /> {streak === 1 ? 'Day 1 of a streak' : `${streak} days in a row`}
+            </small>
+          )}
         </span>
-        <span className="text-sm font-medium text-text-muted">pts</span>
-      </div>
-      <p className="text-xs text-text-muted mt-0.5 mb-4">
-        = ${(kid.points / pointsPerDollar).toFixed(2)} allowance
-      </p>
+      </Link>
 
-      {/* Today's progress ring */}
-      <DailyProgress kidId={kid.id} compact />
-
-      {/* Savings goal ring (nearest-complete active goal) */}
-      <GoalRing kidId={kid.id} />
-
-      {/* Badges */}
-      {kid.badges && kid.badges.length > 0 && (
-        <div className="mt-4 pt-4 border-t border-border-primary">
-          <p className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-2 flex items-center gap-1.5">
-            <Award size={13} />
-            Badges
-          </p>
-          <BadgeDisplay badges={kid.badges} size="sm" maxDisplay={6} />
-        </div>
+      {next && (
+        <>
+          <Section title="Next up" />
+          <div className="card kc-card kc-next" data-testid="next-up">
+            <div>
+              <IconTile icon={next.icon} size={40} />
+              <span>
+                <b>{next.name}</b>
+                <small>+{worth}</small>
+              </span>
+              <SpeakButton name={next.name} text={[next.name, next.description, worth].filter(Boolean).join('. ')} />
+            </div>
+            <button className="kc-btn is-wide" onClick={() => claimChore(next, kid.id)}>
+              <Check size={20} aria-hidden="true" /> I did it
+            </button>
+          </div>
+        </>
       )}
-    </motion.div>
+      <GoalBar kid={kid} />
+    </div>
+  );
+}
+
+/** The kid's own device celebrates new badges and a reached goal, once each. */
+function Celebrations({ kid }: { kid: Kid }) {
+  const badgeKey = `kidschores-badges-seen-${kid.id}`;
+  const earned = kid.badges || [];
+  const [badges, setBadges] = useState<string[]>([]);
+  useEffect(() => {
+    const seen = parseInt(localStorage.getItem(badgeKey) || '0', 10);
+    if (earned.length > seen) setBadges(earned.slice(seen));
+    // badges can shrink if a custom badge is deleted: resync silently
+    else if (earned.length < seen) localStorage.setItem(badgeKey, String(earned.length));
+  }, [kid.id, earned.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Once per goal and device; the balance can drop below the target again later.
+  const { data: goals } = useGoals(kid.id);
+  const [goal, setGoal] = useState<SavingsGoal | null>(null);
+  const goalKey = (id: string) => `kidschores-goal-celebrated-${id}`;
+  useEffect(() => {
+    const reached = goals?.goals.find((g) => g.status === 'active' && g.reached && localStorage.getItem(goalKey(g.id)) !== '1');
+    if (reached) setGoal(reached);
+  }, [kid.id, goals]);
+
+  return (
+    <>
+      <BadgeCelebration
+        badgeIds={badges}
+        kidName={kid.name}
+        show={badges.length > 0}
+        onClose={() => {
+          localStorage.setItem(badgeKey, String(earned.length));
+          setBadges([]);
+        }}
+      />
+      <GoalCelebration
+        goal={goal}
+        kidId={kid.id}
+        kidName={kid.name}
+        pointsPerDollar={goals?.points_per_dollar ?? 100}
+        show={goal !== null && badges.length === 0}
+        onClose={() => {
+          if (goal) localStorage.setItem(goalKey(goal.id), '1');
+          setGoal(null);
+        }}
+      />
+    </>
   );
 }
 
 export function Home() {
-  const { data: kids, isLoading, error } = useQuery({
-    queryKey: ['kids'],
-    queryFn: () => kidsApi.list().then(res => res.data),
-  });
-  // Must call all hooks before any conditional returns (React Rules of Hooks)
-  const prefersReducedMotion = useReducedMotion();
-  const { role, kidId } = useAuth();
-  // Kid sessions see ONLY their own card. The backend now filters /api/kids
-  // for kid-linked accounts too — this is belt-and-braces so a stale cached
-  // list can never fan out sibling queries (require_kid_access 403s them,
-  // which was the v0.14.0 tablet toast storm).
-  const visibleKids = role === 'kid' && kidId ? (kids ?? []).filter(k => k.id === kidId) : (kids ?? []);
+  const { kids, data, isLoading, error, refetch } = useKids();
+  const { role, user } = useAuth();
+  const isKid = role === 'kid';
+  const me = isKid ? kids[0] : undefined;
 
-  // Badge-unlock celebration: on the kid's own device, fire when their badge
-  // list grows past the last-seen count (persisted per device).
-  const [celebrateBadges, setCelebrateBadges] = useState<string[]>([]);
-  const ownKid = role === 'kid' && kidId ? kids?.find(k => k.id === kidId) : undefined;
-  useEffect(() => {
-    if (!ownKid) return;
-    const key = `kidschores-badges-seen-${ownKid.id}`;
-    const seen = parseInt(localStorage.getItem(key) || '0', 10);
-    const earned = ownKid.badges || [];
-    if (earned.length > seen) {
-      setCelebrateBadges(earned.slice(seen));
-    } else if (earned.length < seen) {
-      // badges can shrink if a custom badge is deleted — resync silently
-      localStorage.setItem(key, String(earned.length));
-    }
-  }, [ownKid?.id, ownKid?.badges?.length]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const dismissBadgeCelebration = () => {
-    if (ownKid) {
-      localStorage.setItem(`kidschores-badges-seen-${ownKid.id}`, String((ownKid.badges || []).length));
-    }
-    setCelebrateBadges([]);
-  };
-
-  // Savings-goal celebration: on the kid's own device, fire once per goal when
-  // it first reaches its target (per-device localStorage flag — same pattern
-  // as the badge watcher above). Balance can later drop below target again;
-  // the flag persists so there's no re-celebration.
-  const { data: ownGoalsData } = useGoals(ownKid?.id);
-  const [celebrateGoal, setCelebrateGoal] = useState<SavingsGoal | null>(null);
-  useEffect(() => {
-    if (!ownKid || !ownGoalsData) return;
-    const reached = ownGoalsData.goals.find(
-      g => g.status === 'active' && g.reached &&
-        localStorage.getItem(`kidschores-goal-celebrated-${g.id}`) !== '1'
-    );
-    if (reached) setCelebrateGoal(reached);
-  }, [ownKid?.id, ownGoalsData]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const dismissGoalCelebration = () => {
-    if (celebrateGoal) {
-      localStorage.setItem(`kidschores-goal-celebrated-${celebrateGoal.id}`, '1');
-    }
-    setCelebrateGoal(null);
-  };
-
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <div className="h-8 w-40 mx-auto bg-bg-accent rounded-lg animate-pulse" />
-        <SkeletonKidCardList count={2} />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="card p-4 flex items-start gap-3 bg-status-overdue-bg border border-status-overdue-border">
-        <AlertCircle size={20} className="text-status-overdue-text flex-shrink-0 mt-0.5" />
-        <div>
-          <p className="font-bold text-status-overdue-text">Oops! Something went wrong.</p>
-          <p className="text-sm text-status-overdue-text opacity-80">Make sure the backend is running.</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!kids || kids.length === 0) {
-    // Redirect parents to onboarding wizard; kids see a simple message
-    if (role === 'parent') {
-      return <Navigate to="/onboarding" replace />;
-    }
+  if (!isLoading && !error && data && kids.length === 0) {
+    // Parents go to the setup wizard; kids see a simple message
+    if (!isKid) return <Navigate to="/onboarding" replace />;
     return (
       <div className="text-center py-12">
         <Sparkle size={40} className="mx-auto mb-4 text-primary-500" aria-hidden="true" />
-        <h2 className="text-2xl font-bold text-text-primary">No kids yet!</h2>
-        <p className="mt-2 text-text-secondary">
-          Ask a parent to set things up.
-        </p>
+        <h1 className="text-2xl font-bold text-text-primary">No kids yet</h1>
+        <p className="mt-2 text-text-secondary">Ask a parent to set things up.</p>
       </div>
     );
   }
 
+  const name = (me?.name ?? user?.display_name ?? '').split(' ')[0];
   return (
-    <div className="space-y-6">
+    <>
+      <PageHeader title={name ? `Hi, ${name}` : 'Hi'} over={today()} start={<AccountButton />}>
+        {me ? (
+          <span className="kc-pts" data-testid={`kid-points-${me.id}`}>
+            {plural(me.points, 'point')}
+          </span>
+        ) : (
+          !isKid && <HeaderBell />
+        )}
+      </PageHeader>
       <InstallAppBanner />
-      <BadgeCelebration
-        badgeIds={celebrateBadges}
-        kidName={ownKid?.name || ''}
-        show={celebrateBadges.length > 0}
-        onClose={dismissBadgeCelebration}
-      />
-      {ownKid && (
-        <GoalCelebration
-          goal={celebrateGoal}
-          kidId={ownKid.id}
-          kidName={ownKid.name}
-          pointsPerDollar={ownGoalsData?.points_per_dollar ?? 100}
-          show={celebrateGoal !== null && celebrateBadges.length === 0}
-          onClose={dismissGoalCelebration}
-        />
+      {isLoading ? (
+        <SkeletonKidCardList count={2} />
+      ) : error ? (
+        <div className="card p-4 flex items-start gap-3 bg-status-overdue-bg border border-status-overdue-border" role="alert">
+          <AlertCircle size={20} className="text-status-overdue-text flex-shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="text-status-overdue-text">
+            <p className="font-bold">Couldn't load your family</p>
+            <button className="underline min-h-11" onClick={() => refetch()}>
+              Try again
+            </button>
+          </div>
+        </div>
+      ) : me ? (
+        <>
+          <Celebrations kid={me} />
+          <KidHome kid={me} />
+        </>
+      ) : (
+        <ParentHome kids={kids} />
       )}
-      <motion.h2
-        className="text-2xl font-bold text-text-primary text-center"
-        initial={prefersReducedMotion ? false : { opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-      >
-        Welcome back!
-      </motion.h2>
-
-      <motion.div
-        className={`grid gap-6 md:items-start ${visibleKids.length > 1 ? 'md:grid-cols-2' : 'md:max-w-xl md:mx-auto'}`}
-        variants={prefersReducedMotion ? undefined : staggerContainer}
-        initial={prefersReducedMotion ? false : 'hidden'}
-        animate="visible"
-      >
-        {visibleKids.map((kid, index) => (
-          <KidCard key={kid.id} kid={kid} index={index} />
-        ))}
-      </motion.div>
-
-      {/* Quiet footer affordance — Home is the guaranteed landing surface for
-          kid sessions (kids can't reach /help), so this is where they report. */}
-      <div className="flex justify-center pt-2">
-        <ReportProblemButton />
-      </div>
-    </div>
+    </>
   );
 }

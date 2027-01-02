@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { toast } from 'sonner';
 
-const API_URL = import.meta.env.VITE_API_URL || '/api';
+export const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 export const api = axios.create({
   baseURL: API_URL,
@@ -48,6 +48,10 @@ export interface Kid {
   badges: string[];
   enable_notifications: boolean;
   google_email?: string;
+  /** Accent color for the whole family (v0.20.0): an id from theme/colors.ts. */
+  color?: string | null;
+  /** Big pictures and read-aloud on the chore list, for kids who don't read yet. */
+  picture_mode?: boolean;
   created_at: string;
 }
 
@@ -181,12 +185,6 @@ export const choresApi = {
   todayForKid: (kidId: string) => api.get<TodaysChore[]>(`/chores/today/${kidId}`),
   claim: (choreId: string, kidId: string) =>
     api.post(`/chores/${choreId}/claim`, { kid_id: kidId }),
-  // kidId disambiguates which kid's claim to approve/deny on shared chores;
-  // omitted, the backend acts on the oldest pending claim.
-  approve: (choreId: string, parentName: string, points?: number, kidId?: string) =>
-    api.post(`/chores/${choreId}/approve`, { parent_name: parentName, points_awarded: points, kid_id: kidId }),
-  disapprove: (choreId: string, parentName: string, kidId?: string) =>
-    api.post(`/chores/${choreId}/disapprove`, { parent_name: parentName, kid_id: kidId }),
 };
 
 export const rewardsApi = {
@@ -197,13 +195,20 @@ export const rewardsApi = {
   delete: (id: string) => api.delete(`/rewards/${id}`),
   redeem: (rewardId: string, kidId: string) =>
     api.post(`/rewards/${rewardId}/redeem`, { kid_id: kidId }),
-  approve: (rewardId: string, parentName: string) =>
-    api.post(`/rewards/${rewardId}/approve`, { parent_name: parentName }),
-  disapprove: (rewardId: string, parentName: string) =>
-    api.post(`/rewards/${rewardId}/disapprove`, { parent_name: parentName }),
 };
 
+/** A parent's answer to one request. kid_id says whose: two kids can ask for the same thing. */
+export interface Decision {
+  kind: 'chore' | 'reward';
+  id: string;
+  kid_id: string;
+  approve: boolean;
+}
+
 export const approvalsApi = {
+  /** Settled one after the other on the server; one that fails does not stop the rest. */
+  decide: (decisions: Decision[]) =>
+    api.post<{ results: { ok: boolean; detail?: string | null }[] }>('/approvals/decide', { decisions }),
   pending: () => api.get<PendingApprovals>('/approvals/pending'),
   count: () => api.get<{ chores: number; rewards: number; total: number }>('/approvals/pending/count'),
   history: (limit = 50) => api.get(`/approvals/history?limit=${limit}`),
