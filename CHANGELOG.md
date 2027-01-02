@@ -7,6 +7,12 @@ and version numbers follow the rules in [docs/RELEASE.md](docs/RELEASE.md#versio
 
 ## [Unreleased]
 
+### Fixed
+- In the dark theme, "Sign In" and the other main buttons on the account pages
+  had white text on bright cyan, which was hard to read. The same is fixed on
+  the buttons that add a reward or a parent, on delete buttons, and on two lines
+  of faint text on the invitation and Notifications pages.
+
 ## [1.0.0] - 2027-01-01
 
 Version numbers have a fixed meaning from here on: the first number changes when

@@ -51,7 +51,7 @@ export function ForgotPassword() {
             <Link
               to="/login"
               style={{ backgroundColor: 'var(--primary-500)' }}
-              className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl text-white font-semibold hover:opacity-90 transition-colors"
+              className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl text-text-inverse font-semibold hover:opacity-90 transition-colors"
             >
               <ArrowLeft size={20} />
               Back to Login
@@ -133,10 +133,10 @@ export function ForgotPassword() {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             style={{ backgroundColor: 'var(--primary-500)' }}
-            className="w-full py-3 px-4 rounded-xl text-white font-semibold flex items-center justify-center gap-2 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full py-3 px-4 rounded-xl text-text-inverse font-semibold flex items-center justify-center gap-2 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {isLoading ? (
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
             ) : (
               <>
                 <Send size={20} />

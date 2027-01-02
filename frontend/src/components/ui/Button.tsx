@@ -36,9 +36,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   accent:
     'bg-accent-500 text-text-inverse border border-transparent hover:bg-accent-400 shadow-md font-bold',
   success:
-    'bg-status-approved-border text-white border border-transparent hover:opacity-90 shadow-sm',
+    'bg-status-approved-border text-on-success border border-transparent hover:opacity-90 shadow-sm',
   danger:
-    'bg-status-overdue-bg text-status-overdue-text border border-transparent hover:bg-status-overdue-border hover:text-white',
+    'bg-status-overdue-bg text-status-overdue-text border border-transparent hover:bg-error-500 hover:text-white',
   outline:
     'bg-transparent text-text-primary border border-[var(--border-color)] hover:bg-bg-accent',
   ghost:

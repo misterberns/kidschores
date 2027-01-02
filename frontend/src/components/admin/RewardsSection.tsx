@@ -76,7 +76,7 @@ function AddRewardForm({ onClose }: { onClose: () => void }) {
         <button
           onClick={() => mutation.mutate({ name, cost, icon, requires_approval: requiresApproval })}
           disabled={!name || mutation.isPending}
-          className="flex-1 bg-accent-500 text-white py-2.5 rounded-xl font-bold hover:bg-accent-600 transition-colors disabled:opacity-50"
+          className="flex-1 bg-accent-500 text-text-inverse py-2.5 rounded-xl font-bold hover:bg-accent-600 transition-colors disabled:opacity-50"
         >
           {mutation.isPending ? 'Adding...' : 'Add'}
         </button>
@@ -129,7 +129,7 @@ function EditRewardForm({ reward, onClose }: { reward: Reward; onClose: () => vo
         <button
           onClick={() => mutation.mutate({ name, cost, icon, requires_approval: requiresApproval })}
           disabled={!name || mutation.isPending}
-          className="flex-1 bg-accent-500 text-white py-2.5 rounded-xl font-bold hover:bg-accent-600 transition-colors disabled:opacity-50"
+          className="flex-1 bg-accent-500 text-text-inverse py-2.5 rounded-xl font-bold hover:bg-accent-600 transition-colors disabled:opacity-50"
         >
           {mutation.isPending ? 'Saving...' : 'Save'}
         </button>
